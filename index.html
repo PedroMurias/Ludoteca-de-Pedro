@@ -33,12 +33,14 @@ h1{margin:0 0 18px;text-align:center;font:800 clamp(38px,7vw,58px)/1.05 "Baloo 2
 .hero{position:relative;border-radius:20px;overflow:hidden;height:clamp(250px,42vw,280px);box-shadow:0 0 0 2px rgba(255,255,255,.14),0 24px 40px -12px rgba(0,0,0,.7);isolation:isolate}
 .scene{position:absolute;inset:0;z-index:-1}
 .scene svg{width:100%;height:100%;display:block}
-.coin{--d:color-mix(in srgb,var(--b) 70%,#000);position:absolute;left:50%;top:22px;width:clamp(104px,20vw,128px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),transparent 45%),linear-gradient(150deg,var(--a),var(--b));box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 0 11px rgba(255,255,255,.18),0 0 50px 10px rgba(255,255,255,.45),0 14px 24px rgba(0,0,0,.35);display:grid;place-items:center;animation:bob 5s ease-in-out infinite}
+.coin{position:absolute;left:50%;top:8px;width:clamp(140px,26vw,170px);aspect-ratio:1;transform:translateX(-50%);display:grid;place-items:center;animation:bob 5s ease-in-out infinite}
+.coin::before{content:"";position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);z-index:-1}
+.coin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
 .coin svg{width:64%;height:64%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
 @keyframes bob{50%{transform:translate(-50%,-8px)}}
 .spark{position:absolute;width:16px;height:16px;fill:#fff;animation:tw 2.4s ease-in-out infinite}
 @keyframes tw{50%{opacity:.25;transform:scale(.6)}}
-.hname{position:absolute;left:0;right:0;bottom:72px;text-align:center;font:800 clamp(24px,4.4vw,30px)/1.1 "Baloo 2",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.55);padding:0 12px}
+.hname{position:absolute;left:0;right:0;bottom:74px;text-align:center;font:800 clamp(24px,4.4vw,30px)/1.1 "Baloo 2",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.55);padding:0 12px}
 .play{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:180px;min-height:48px;padding:0 30px;border-radius:14px;background:linear-gradient(#fff,#e9edf5);color:#14213d;font:700 24px "Barlow Semi Condensed",sans-serif;text-decoration:none;display:grid;place-items:center;box-shadow:0 5px 0 #b9c1d3,0 12px 20px rgba(0,0,0,.35);transition:transform .12s,box-shadow .12s}
 .play:hover{transform:translate(-50%,-2px)}
 .play:active{transform:translate(-50%,3px);box-shadow:0 2px 0 #b9c1d3,0 6px 12px rgba(0,0,0,.35)}
@@ -47,9 +49,10 @@ h1{margin:0 0 18px;text-align:center;font:800 clamp(38px,7vw,58px)/1.05 "Baloo 2
 .arr svg{width:20px;height:20px}.arr.l{left:10px}.arr.r{right:10px}
 /* rejilla */
 .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin:18px 0 0;padding:0;list-style:none}
-.t{--d:color-mix(in srgb,var(--a) 62%,#000);position:relative;width:100%;min-height:118px;border:0;border-radius:16px;padding:12px 8px 10px;background:linear-gradient(170deg,color-mix(in srgb,var(--a) 88%,#fff),var(--a) 45%,color-mix(in srgb,var(--a) 70%,#000));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 0 color-mix(in srgb,var(--a) 55%,#000),0 14px 20px -6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .15s,box-shadow .15s}
+.t{--d:color-mix(in srgb,var(--a) 62%,#000);position:relative;width:100%;min-height:136px;border:0;border-radius:16px;padding:8px 8px 10px;background:linear-gradient(170deg,color-mix(in srgb,var(--a) 88%,#fff),var(--a) 45%,color-mix(in srgb,var(--a) 70%,#000));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 0 color-mix(in srgb,var(--a) 55%,#000),0 14px 20px -6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s,box-shadow .15s}
 .grid li{flex:0 0 calc((100% - 32px)/3)}
-.t svg{width:clamp(46px,8vw,62px);height:clamp(46px,8vw,62px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.t img{width:clamp(62px,11vw,80px);height:clamp(62px,11vw,80px);object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35));transition:transform .2s}
+.t:hover img{transform:scale(1.08) rotate(-3deg)}
 .t b{font-weight:700;font-size:clamp(15px,2.6vw,20px);line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.35);text-align:center}
 .t:hover{transform:translateY(-3px)}
 .t:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 2px 0 color-mix(in srgb,var(--a) 55%,#000),0 6px 10px -4px rgba(0,0,0,.6)}
@@ -115,7 +118,7 @@ const scene=g=>`<svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice">
 function show(i,scroll){
   cur=(i+G.length)%G.length;const g=G[cur],h=$('hero');
   h.style.setProperty('--a',g.a);h.style.setProperty('--b',g.b);
-  $('scene').innerHTML=scene(g);$('coin').innerHTML=I[g.i];$('hname').textContent=g.n;
+  $('scene').innerHTML=scene(g);$('coin').innerHTML='<img src="icons/'+g.id+'.png" alt="" draggable="false">';$('hname').textContent=g.n;
   const p=$('play');
   if(g.u){p.href=g.u;p.className='play';p.textContent='Jugar';p.removeAttribute('aria-disabled')}
   else{p.removeAttribute('href');p.className='play off';p.textContent='Próximamente';p.setAttribute('aria-disabled','true')}
@@ -124,7 +127,7 @@ function show(i,scroll){
   try{history.replaceState(null,'','#'+g.id)}catch(e){}
   if(scroll&&h.getBoundingClientRect().top<0)h.scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('grid').innerHTML=G.map((g,k)=>`<li><button class="t" data-k="${k}" style="--a:${g.a}" aria-label="${g.n}${g.u?'':' (en desarrollo)'}">${I[g.i]}<b>${g.n}</b>${g.u?'':'<span class="pill">En desarrollo</span>'}</button></li>`).join('');
+$('grid').innerHTML=G.map((g,k)=>`<li><button class="t" data-k="${k}" style="--a:${g.a}" aria-label="${g.n}${g.u?'':' (en desarrollo)'}"><img src="icons/${g.id}.png" alt="" draggable="false"><b>${g.n}</b>${g.u?'':'<span class="pill">En desarrollo</span>'}</button></li>`).join('');
 $('grid').addEventListener('click',e=>{const t=e.target.closest('.t');if(t)show(+t.dataset.k,true)});
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
 document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
