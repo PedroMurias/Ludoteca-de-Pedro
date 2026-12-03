@@ -26,6 +26,7 @@ a{color:inherit}
 button{font:inherit;cursor:pointer;color:inherit}
 :focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
 .wrap{width:min(640px,100% - 32px);margin:0 auto;padding:22px 0 0}
+.school{display:flex;justify-content:center;margin:0 0 12px}.school span{display:inline-block;background:#fff;border-radius:14px;padding:7px 14px;box-shadow:0 8px 18px rgba(0,0,0,.45)}.school img{display:block;height:clamp(34px,6vw,44px);width:auto}
 h1{margin:0 0 18px;text-align:center;font:800 clamp(38px,7vw,58px)/1.05 "Baloo 2",system-ui,sans-serif;color:#d9f0ff;text-shadow:0 0 18px rgba(140,200,255,.85),0 0 42px rgba(90,150,255,.5),0 3px 0 rgba(20,40,90,.6)}
 /* destacado */
 .hero{position:relative;border-radius:20px;overflow:hidden;height:clamp(250px,42vw,280px);box-shadow:0 0 0 2px rgba(255,255,255,.14),0 24px 40px -12px rgba(0,0,0,.7);isolation:isolate}
@@ -61,6 +62,7 @@ footer{margin-top:40px;background:rgba(8,6,12,.7);backdrop-filter:blur(6px);text
 <div class="room" aria-hidden="true"></div>
 <div class="motes" id="motes" aria-hidden="true"></div>
 <div class="wrap">
+  <div class="school"><span><img src="logo-balmes.png" alt="Centre d'Estudis Jaume Balmes" width="587" height="128"></span></div>
   <h1>Ludoteca de Pedro</h1>
   <section class="hero" id="hero" aria-live="polite">
     <div class="scene" id="scene"></div>
@@ -74,7 +76,7 @@ footer{margin-top:40px;background:rgba(8,6,12,.7);backdrop-filter:blur(6px);text
   </section>
   <ul class="grid" id="grid"></ul>
 </div>
-<footer>© 2026 Pedro Murias · Ludoteca de Pedro · Barcelona</footer>
+<footer>© 2026 Pedro Murias · Centre d'Estudis Jaume Balmes · Barcelona</footer>
 <script>
 {
 const S='fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"';
