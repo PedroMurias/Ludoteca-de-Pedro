@@ -5,120 +5,76 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ludoteca de Pedro</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: lúdica pero adulta, como la pantalla de inicio de una consola
-   IDEA: el menú de una consola: un juego destacado a pantalla grande y la estantería de iconos debajo
-   PICTURE: icono gigante del juego flotando sobre su propio paisaje de color, que cambia al elegir otro
-   COLOUR and TYPE: cada juego trae su color de campo; base tinta cálida / papel; Rubik 800 + Nunito Sans
-   LAYOUT: escenario a todo lo ancho arriba, filtros, rejilla de iconos cuadrados grandes, pie */
-:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#15141a);--ink:light-dark(#1b1a22,#f2efe8);--soft:light-dark(#5d5a66,#b4b0bd);--card:light-dark(#ffffff,#211f28);--line:light-dark(#e2ddd2,#2e2b36);--a:#2a6df4;--b:#7b3fe4}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: mágica y cálida, para niños de 10-12 años y para adultos
+   IDEA: una sala de juegos encantada; cada juego es un botón de cartucho sobre la mesa
+   PICTURE: la sala ilustrada de fondo + tarjeta destacada con paisaje y moneda-icono del juego
+   COLOUR and TYPE: luz ámbar de la sala, cada juego con su color; Baloo 2 + Barlow Semi Condensed
+   LAYOUT: columna central como la maqueta de Gemini: título, destacado, rejilla 3x3, pie */
+:root{color-scheme:dark;--a:#ff8a3d;--b:#e8456b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Rubik,system-ui,sans-serif;margin:0;text-wrap:balance}
+html,body{margin:0}
+body{color:#fff;font:16px/1.5 "Barlow Semi Condensed",system-ui,sans-serif;background:#1a0f0a;overflow-x:clip;min-height:100vh}
+.room{position:fixed;inset:0;background:url(bg.jpg) center/cover no-repeat;z-index:-2}
+.room::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 75% at 50% 48%,rgba(20,10,5,.55),rgba(20,10,5,.15) 70%),linear-gradient(rgba(10,5,2,.25),rgba(10,5,2,.55))}
+.motes{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.motes i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd98a;box-shadow:0 0 8px 2px rgba(255,200,90,.7);opacity:0;animation:mote linear infinite}
+.motes i:nth-child(3n){background:#9fd8ff;box-shadow:0 0 8px 2px rgba(120,190,255,.7)}
+@keyframes mote{0%{transform:translateY(0);opacity:0}15%{opacity:.9}85%{opacity:.7}100%{transform:translateY(-140px);opacity:0}}
 a{color:inherit}
-button{font:inherit;cursor:pointer}
-:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
-
-/* escenario */
-.stage{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));transition:background .6s;padding:20px max(5vw,16px) clamp(36px,5vw,64px)}
-.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 78% 40%,rgba(255,255,255,.28),transparent 42%),radial-gradient(circle at 10% 110%,rgba(0,0,0,.35),transparent 50%);pointer-events:none}
-.bgicons{position:absolute;inset:0;opacity:.07;pointer-events:none}
-.bgicons svg{position:absolute;width:140px;height:140px}
-.top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto 28px}
-.brand{display:flex;align-items:center;gap:10px;font:800 20px Rubik,sans-serif;text-decoration:none}
-.brand i{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
-.brand i svg{width:24px;height:24px}
-.count{font-weight:700;font-size:14px;background:rgba(0,0,0,.22);padding:6px 12px;border-radius:99px}
-.hero{position:relative;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
-.big{position:relative;aspect-ratio:1;max-width:440px;width:100%;justify-self:center}
-.big .ring{position:absolute;inset:-6%;border-radius:50%;border:2px dashed rgba(255,255,255,.35);animation:spin 40s linear infinite}
-.big .tile{position:absolute;inset:8%;border-radius:22%;background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(255,255,255,.06));box-shadow:0 40px 60px -20px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -8px 20px rgba(0,0,0,.15);backdrop-filter:blur(6px);display:grid;place-items:center;animation:float 6s ease-in-out infinite}
-.big .tile svg{width:62%;height:62%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
-.big .shadow{position:absolute;left:18%;right:18%;bottom:-4%;height:7%;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(10px);animation:shad 6s ease-in-out infinite}
-.info .tag{display:inline-flex;gap:8px;align-items:center;font-weight:700;font-size:14px;background:rgba(255,255,255,.2);padding:5px 12px;border-radius:99px}
-.info h1{font-weight:800;font-size:clamp(38px,6vw,68px);line-height:1.02;margin:14px 0 12px}
-.info p{font-size:17px;max-width:46ch;margin:0 0 22px;opacity:.95}
-.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.play{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:99px;background:#fff;color:#16151b;font:700 18px Rubik,sans-serif;text-decoration:none;box-shadow:0 10px 24px -8px rgba(0,0,0,.4);transition:transform .15s}
-.play:hover{transform:translateY(-2px)}
-.play svg{width:20px;height:20px}
-.play.off{background:rgba(255,255,255,.18);color:#fff;box-shadow:none;cursor:default}
-.url{font-size:14px;opacity:.85;overflow-wrap:anywhere}
-.nav{display:flex;gap:8px}
-.nav button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.22);color:#fff;display:grid;place-items:center}
-.nav svg{width:20px;height:20px}
-
-/* estantería */
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-.head{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:22px}
-.head h2{font-size:32px;line-height:1.05}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:clamp(14px,2vw,24px)}
-.card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:10px}
-.card .ic{position:relative;aspect-ratio:1;border-radius:24%;background:linear-gradient(145deg,var(--a),var(--b));display:grid;place-items:center;box-shadow:0 16px 28px -14px var(--b),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .2s,box-shadow .2s;overflow:hidden}
-.card .ic::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.35),transparent 55%)}
-.card .ic svg{width:58%;height:58%;position:relative;z-index:1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
-.card:hover .ic,.card:focus-visible .ic{transform:translateY(-6px) scale(1.02)}
-.card:focus-visible{outline:none}.card:focus-visible .ic{outline:3px solid var(--ink);outline-offset:4px}
-.card.on .ic{outline:3px solid var(--ink);outline-offset:4px}
-.card h3{font-size:18px;line-height:1.15;font-weight:700}
-.card small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
-.st{position:absolute;top:9%;right:9%;z-index:2;font:700 12px Rubik,sans-serif;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.92);color:#1b1a22}
-.st.dev{background:rgba(20,18,26,.72);color:#fff}
-.empty{color:var(--soft);padding:30px 0}
-footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
-
-@keyframes float{50%{transform:translateY(-14px)}}
-@keyframes shad{50%{transform:scaleX(.82);opacity:.7}}
-@keyframes spin{to{transform:rotate(360deg)}}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
+.wrap{width:min(640px,100% - 32px);margin:0 auto;padding:22px 0 0}
+h1{margin:0 0 18px;text-align:center;font:800 clamp(38px,7vw,58px)/1.05 "Baloo 2",system-ui,sans-serif;color:#d9f0ff;text-shadow:0 0 18px rgba(140,200,255,.85),0 0 42px rgba(90,150,255,.5),0 3px 0 rgba(20,40,90,.6)}
+/* destacado */
+.hero{position:relative;border-radius:20px;overflow:hidden;height:clamp(250px,42vw,280px);box-shadow:0 0 0 2px rgba(255,255,255,.14),0 24px 40px -12px rgba(0,0,0,.7);isolation:isolate}
+.scene{position:absolute;inset:0;z-index:-1}
+.scene svg{width:100%;height:100%;display:block}
+.coin{position:absolute;left:50%;top:22px;width:clamp(104px,20vw,128px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),transparent 45%),linear-gradient(150deg,var(--a),var(--b));box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 0 11px rgba(255,255,255,.18),0 0 50px 10px rgba(255,255,255,.45),0 14px 24px rgba(0,0,0,.35);display:grid;place-items:center;animation:bob 5s ease-in-out infinite}
+.coin svg{width:58%;height:58%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+@keyframes bob{50%{transform:translate(-50%,-8px)}}
+.spark{position:absolute;width:16px;height:16px;fill:#fff;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25;transform:scale(.6)}}
+.hname{position:absolute;left:0;right:0;bottom:72px;text-align:center;font:800 clamp(24px,4.4vw,30px)/1.1 "Baloo 2",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.55);padding:0 12px}
+.play{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:180px;min-height:48px;padding:0 30px;border-radius:14px;background:linear-gradient(#fff,#e9edf5);color:#14213d;font:700 24px "Barlow Semi Condensed",sans-serif;text-decoration:none;display:grid;place-items:center;box-shadow:0 5px 0 #b9c1d3,0 12px 20px rgba(0,0,0,.35);transition:transform .12s,box-shadow .12s}
+.play:hover{transform:translate(-50%,-2px)}
+.play:active{transform:translate(-50%,3px);box-shadow:0 2px 0 #b9c1d3,0 6px 12px rgba(0,0,0,.35)}
+.play.off{background:rgba(255,255,255,.22);color:#fff;box-shadow:none;cursor:default;font-size:20px;backdrop-filter:blur(4px)}
+.arr{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border:0;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center;backdrop-filter:blur(4px)}
+.arr svg{width:20px;height:20px}.arr.l{left:10px}.arr.r{right:10px}
+/* rejilla */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 0;padding:0;list-style:none}
+.t{position:relative;width:100%;min-height:118px;border:0;border-radius:16px;padding:12px 8px 10px;background:linear-gradient(170deg,color-mix(in srgb,var(--a) 88%,#fff),var(--a) 45%,color-mix(in srgb,var(--a) 70%,#000));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 0 color-mix(in srgb,var(--a) 55%,#000),0 14px 20px -6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .15s,box-shadow .15s}
+.t svg{width:clamp(40px,7vw,56px);height:clamp(40px,7vw,56px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.t b{font-weight:700;font-size:clamp(15px,2.6vw,20px);line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.35);text-align:center}
+.t:hover{transform:translateY(-3px)}
+.t:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 2px 0 color-mix(in srgb,var(--a) 55%,#000),0 6px 10px -4px rgba(0,0,0,.6)}
+.t.on{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 0 color-mix(in srgb,var(--a) 55%,#000),0 0 0 3px #fff,0 0 24px 4px color-mix(in srgb,var(--a) 70%,#fff)}
+.pill{position:absolute;right:-6px;bottom:-10px;background:#fff;color:#1b1b24;font:700 12px "Barlow Semi Condensed",sans-serif;padding:2px 9px;border-radius:99px;box-shadow:0 3px 8px rgba(0,0,0,.35);white-space:nowrap}
+footer{margin-top:40px;background:rgba(8,6,12,.7);backdrop-filter:blur(6px);text-align:center;font-size:14px;color:#d8d2c8;padding:12px 16px}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.pill{right:-4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card h3{font-size:16px}.st{font-size:11px}.hero{grid-template-columns:1fr;text-align:center}.big{max-width:260px}.info p{margin-inline:auto}.acts{justify-content:center}}
 </style>
 </head>
 <body>
-
-<header class="stage" id="stage">
-  <div class="bgicons" id="bgicons" aria-hidden="true"></div>
-  <div class="top">
-    <a class="brand" href="#"><i><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="18" width="52" height="30" rx="15"/><path d="M20 27v12M14 33h12"/><circle cx="42" cy="30" r="2.5" fill="#fff"/><circle cx="48" cy="37" r="2.5" fill="#fff"/></svg></i>Ludoteca de Pedro</a>
-    <span class="count" id="count"></span>
-  </div>
-  <div class="hero">
-    <div class="big" aria-hidden="true"><div class="ring"></div><div class="shadow"></div><div class="tile" id="bigIcon"></div></div>
-    <div class="info">
-      <span class="tag" id="hTag"></span>
-      <h1 id="hName"></h1>
-      <p id="hDesc"></p>
-      <div class="acts">
-        <a class="play" id="hPlay" target="_blank" rel="noopener"></a>
-        <div class="nav">
-          <button id="prev" aria-label="Juego anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <button id="next" aria-label="Juego siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-        </div>
-      </div>
-      <p class="url" id="hUrl" style="margin:14px 0 0"></p>
-    </div>
-  </div>
-</header>
-
-<main class="band">
-  <div class="wrap">
-    <div class="head">
-      <h2>Todos los juegos</h2>
-      <div class="chips" id="chips" role="group" aria-label="Filtrar por tipo"></div>
-    </div>
-    <div class="grid" id="grid"></div>
-  </div>
-</main>
-
-<footer class="band"><div class="wrap"><span>Juegos y laboratorios creados por Pedro Murias · Barcelona</span><span>Toca un icono para verlo en grande</span></div></footer>
-
+<div class="room" aria-hidden="true"></div>
+<div class="motes" id="motes" aria-hidden="true"></div>
+<div class="wrap">
+  <h1>Ludoteca de Pedro</h1>
+  <section class="hero" id="hero" aria-live="polite">
+    <div class="scene" id="scene"></div>
+    <div class="coin" id="coin" aria-hidden="true"></div>
+    <svg class="spark" style="left:61%;top:16px" viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
+    <svg class="spark" style="left:34%;top:96px;animation-delay:1.1s;width:11px;height:11px" viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
+    <div class="hname" id="hname"></div>
+    <a class="play" id="play" target="_blank" rel="noopener">Jugar</a>
+    <button class="arr l" id="prev" aria-label="Juego anterior"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="arr r" id="next" aria-label="Juego siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+  <ul class="grid" id="grid"></ul>
+</div>
+<footer>© 2026 Pedro Murias · Ludoteca de Pedro · Barcelona</footer>
 <script>
 {
 const S='fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"';
@@ -146,39 +102,33 @@ const G=[
 {id:'piano',n:'Piano desde cero',cat:'musica',t:'Escuela de música en el móvil',d:'Cinco cursos con lecciones cortas, exámenes de paso, sala de ensayo con repertorio y reto del día.',u:'',a:'#f2b632',b:'#c2410c',i:'piano',s:'En desarrollo'}
 ];
 const $=id=>document.getElementById(id);
-let filt='all',cur=0;
-const list=()=>G.filter(g=>filt==='all'||g.cat===filt);
-const catName=c=>CATS.find(x=>x[0]===c)[1];
-
-$('count').textContent=G.length+' juegos';
-$('chips').innerHTML=CATS.map(([k,v])=>`<button data-c="${k}" aria-pressed="${k==='all'}">${v}</button>`).join('');
-
-function grid(){
-  const L=list();
-  $('grid').innerHTML=L.length?L.map(g=>`<button class="card${G[cur]===g?' on':''}" data-id="${g.id}" style="--a:${g.a};--b:${g.b}" aria-label="${g.n}">
-    <div class="ic">${I[g.i]}<span class="st${g.u?'':' dev'}">${g.s}</span></div>
-    <div><h3>${g.n}</h3><small>${g.t}</small></div></button>`).join(''):'<p class="empty">Aún no hay juegos en esta sección.</p>';
-}
+let cur=0;
+const scene=g=>`<svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="color-mix(in srgb,${g.a} 55%,#fff)"/><stop offset="1" stop-color="${g.a}"/></linearGradient>
+<radialGradient id="sun" cx=".5" cy=".3" r=".45"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff6d8" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="280" fill="url(#sk)"/><rect width="640" height="280" fill="url(#sun)"/>
+<g fill="#fff" opacity=".35"><ellipse cx="110" cy="60" rx="60" ry="14"/><ellipse cx="530" cy="46" rx="70" ry="13"/><ellipse cx="470" cy="80" rx="40" ry="9"/></g>
+<path d="M0 170 C90 120 170 140 250 165 S420 120 500 140 600 130 640 120 V280 H0z" fill="color-mix(in srgb,${g.a} 70%,${g.b})" opacity=".75"/>
+<path d="M0 205 C120 170 220 190 320 200 S520 165 640 180 V280 H0z" fill="color-mix(in srgb,${g.a} 40%,${g.b})"/>
+<path d="M0 245 C160 225 300 240 420 236 S580 228 640 232 V280 H0z" fill="color-mix(in srgb,${g.b} 75%,#000)"/>
+<g fill="color-mix(in srgb,${g.b} 60%,#000)"><path d="M40 205l14-40 14 40z"/><path d="M62 210l11-30 11 30z"/><path d="M570 200l15-44 15 44z"/><path d="M596 206l10-28 10 28z"/></g></svg>`;
 function show(i,scroll){
-  cur=(i+G.length)%G.length;const g=G[cur];
-  const st=$('stage');st.style.setProperty('--a',g.a);st.style.setProperty('--b',g.b);
-  $('bigIcon').innerHTML=I[g.i];
-  $('bgicons').innerHTML=[[4,12],[70,-6],[46,58],[88,64],[20,70]].map(([x,y],k)=>I[g.i].replace('<svg',`<svg style="left:${x}%;top:${y}%;transform:rotate(${k*23-30}deg)"`)).join('');
-  $('hTag').textContent=catName(g.cat)+' · '+g.s;
-  $('hName').textContent=g.n;$('hDesc').textContent=g.d;
-  const p=$('hPlay');
-  if(g.u){p.href=g.u;p.className='play';p.removeAttribute('aria-disabled');p.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Jugar';$('hUrl').textContent=g.u.replace('https://','').replace(/\/$/,'')}
-  else{p.removeAttribute('href');p.className='play off';p.setAttribute('aria-disabled','true');p.textContent='Próximamente';$('hUrl').textContent=''}
+  cur=(i+G.length)%G.length;const g=G[cur],h=$('hero');
+  h.style.setProperty('--a',g.a);h.style.setProperty('--b',g.b);
+  $('scene').innerHTML=scene(g);$('coin').innerHTML=I[g.i];$('hname').textContent=g.n;
+  const p=$('play');
+  if(g.u){p.href=g.u;p.className='play';p.textContent='Jugar';p.removeAttribute('aria-disabled')}
+  else{p.removeAttribute('href');p.className='play off';p.textContent='Próximamente';p.setAttribute('aria-disabled','true')}
+  document.querySelectorAll('.t').forEach((t,k)=>t.classList.toggle('on',k===cur));
   document.title=g.n+' · Ludoteca de Pedro';
   try{history.replaceState(null,'','#'+g.id)}catch(e){}
-  grid();
-  if(scroll)$('stage').scrollIntoView({behavior:'smooth'});
+  if(scroll&&h.getBoundingClientRect().top<0)h.scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.c;
-  document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));grid()});
-$('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)show(G.findIndex(g=>g.id===c.dataset.id),true)});
+$('grid').innerHTML=G.map((g,k)=>`<li><button class="t" data-k="${k}" style="--a:${g.a}" aria-label="${g.n}${g.u?'':' (en desarrollo)'}">${I[g.i]}<b>${g.n}</b>${g.u?'':'<span class="pill">En desarrollo</span>'}</button></li>`).join('');
+$('grid').addEventListener('click',e=>{const t=e.target.closest('.t');if(t)show(+t.dataset.k,true)});
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
-document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
+$('motes').innerHTML=Array.from({length:28},()=>`<i style="left:${Math.random()*100}%;top:${20+Math.random()*80}%;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*12}s"></i>`).join('');
 const fromHash=()=>{const k=G.findIndex(g=>g.id===location.hash.slice(1));show(k<0?0:k)};
 addEventListener('hashchange',fromHash);fromHash();
 }
