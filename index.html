@@ -34,8 +34,7 @@ h1{margin:0 0 18px;text-align:center;font:800 clamp(38px,7vw,58px)/1.05 "Baloo 2
 .scene{position:absolute;inset:0;z-index:-1}
 .scene svg{width:100%;height:100%;display:block}
 .coin{position:absolute;left:50%;top:8px;width:clamp(140px,26vw,170px);aspect-ratio:1;transform:translateX(-50%);display:grid;place-items:center;animation:bob 5s ease-in-out infinite}
-.coin::before{content:"";position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);z-index:-1}
-.coin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
+.coin .disc{width:76%;height:76%;box-shadow:0 0 0 6px rgba(255,255,255,.35),0 0 40px 8px rgba(255,255,255,.45),0 12px 0 rgba(0,0,0,.12),0 18px 24px rgba(0,0,0,.3)}
 .coin svg{width:64%;height:64%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
 @keyframes bob{50%{transform:translate(-50%,-8px)}}
 .spark{position:absolute;width:16px;height:16px;fill:#fff;animation:tw 2.4s ease-in-out infinite}
@@ -49,10 +48,12 @@ h1{margin:0 0 18px;text-align:center;font:800 clamp(38px,7vw,58px)/1.05 "Baloo 2
 .arr svg{width:20px;height:20px}.arr.l{left:10px}.arr.r{right:10px}
 /* rejilla */
 .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin:18px 0 0;padding:0;list-style:none}
-.t{--d:color-mix(in srgb,var(--a) 62%,#000);position:relative;width:100%;min-height:136px;border:0;border-radius:16px;padding:8px 8px 10px;background:linear-gradient(170deg,color-mix(in srgb,var(--a) 88%,#fff),var(--a) 45%,color-mix(in srgb,var(--a) 70%,#000));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 0 color-mix(in srgb,var(--a) 55%,#000),0 14px 20px -6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s,box-shadow .15s}
+.t{--d:color-mix(in srgb,var(--a) 62%,#000);position:relative;width:100%;min-height:136px;border:0;border-radius:16px;padding:8px 8px 10px;background:radial-gradient(rgba(255,255,255,.2) 2px,transparent 2.5px) 0 0/14px 14px,linear-gradient(170deg,color-mix(in srgb,var(--a) 92%,#fff),var(--a));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 0 color-mix(in srgb,var(--a) 55%,#000),0 14px 20px -6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s,box-shadow .15s}
 .grid li{flex:0 0 calc((100% - 32px)/3)}
-.t img{width:clamp(62px,11vw,80px);height:clamp(62px,11vw,80px);object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35));transition:transform .2s}
-.t:hover img{transform:scale(1.08) rotate(-3deg)}
+.disc{display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18),0 8px 14px -4px rgba(0,0,0,.35);transform:rotate(-8deg);transition:transform .2s}
+.disc svg{width:64%;height:64%}
+.t .disc{width:clamp(62px,11vw,76px);height:clamp(62px,11vw,76px)}
+.t:hover .disc{transform:rotate(4deg) scale(1.06)}
 .t b{font-weight:700;font-size:clamp(15px,2.6vw,20px);line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.35);text-align:center}
 .t:hover{transform:translateY(-3px)}
 .t:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 2px 0 color-mix(in srgb,var(--a) 55%,#000),0 6px 10px -4px rgba(0,0,0,.6)}
@@ -105,6 +106,8 @@ const G=[
 {id:'bio-lab',n:'Bio·Lab 1r ESO',cat:'cole',t:'Laboratorios 3D · Biologia i Geologia',d:'Salas realistas para explorar la célula, los seres vivos y el planeta: escáner, montajes y documentales guiados.',u:'https://pedromurias.github.io/bio-lab-1eso/',a:'#7bd448',b:'#0f7a5c',i:'cell',s:'Online'}
 ];
 const $=id=>document.getElementById(id);
+const col=g=>I[g.i].replaceAll('#fff',g.a).replaceAll('var(--d)','color-mix(in srgb,'+g.a+' 55%,#000)');
+const disc=g=>'<span class="disc">'+col(g)+'</span>';
 let cur=0;
 const scene=g=>`<svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice">
 <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="color-mix(in srgb,${g.a} 55%,#fff)"/><stop offset="1" stop-color="${g.a}"/></linearGradient>
@@ -118,7 +121,7 @@ const scene=g=>`<svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice">
 function show(i,scroll){
   cur=(i+G.length)%G.length;const g=G[cur],h=$('hero');
   h.style.setProperty('--a',g.a);h.style.setProperty('--b',g.b);
-  $('scene').innerHTML=scene(g);$('coin').innerHTML='<img src="icons/'+g.id+'.png" alt="" draggable="false">';$('hname').textContent=g.n;
+  $('scene').innerHTML=scene(g);$('coin').innerHTML=disc(g);$('hname').textContent=g.n;
   const p=$('play');
   if(g.u){p.href=g.u;p.className='play';p.textContent='Jugar';p.removeAttribute('aria-disabled')}
   else{p.removeAttribute('href');p.className='play off';p.textContent='Próximamente';p.setAttribute('aria-disabled','true')}
@@ -127,7 +130,7 @@ function show(i,scroll){
   try{history.replaceState(null,'','#'+g.id)}catch(e){}
   if(scroll&&h.getBoundingClientRect().top<0)h.scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('grid').innerHTML=G.map((g,k)=>`<li><button class="t" data-k="${k}" style="--a:${g.a}" aria-label="${g.n}${g.u?'':' (en desarrollo)'}"><img src="icons/${g.id}.png" alt="" draggable="false"><b>${g.n}</b>${g.u?'':'<span class="pill">En desarrollo</span>'}</button></li>`).join('');
+$('grid').innerHTML=G.map((g,k)=>`<li><button class="t" data-k="${k}" style="--a:${g.a}" aria-label="${g.n}${g.u?'':' (en desarrollo)'}">${disc(g)}<b>${g.n}</b>${g.u?'':'<span class="pill">En desarrollo</span>'}</button></li>`).join('');
 $('grid').addEventListener('click',e=>{const t=e.target.closest('.t');if(t)show(+t.dataset.k,true)});
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
 document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
