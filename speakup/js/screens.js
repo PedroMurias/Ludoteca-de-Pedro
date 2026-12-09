@@ -24,10 +24,14 @@ function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=level
    <div class="theads">${Object.keys(BUD).map(k=>`<a href="#call/${k}" aria-label="Call ${BUD[k].name}"><img src="img/${k}_call.webp" alt=""><b>${BUD[k].name}</b></a>`).join('')}</div>
    <small class="tsub">Talk face to face, like a real video call!</small>
    <a class="tbtn" href="#call/${pick(Object.keys(BUD))}">📞 CALL</a></div>
-  <a class="tile t3" href="#talk"><span class="num">3</span><span class="ttl">🎮 Speaking games</span>
-   <span class="ticons"><i>🎈</i><i>🏋️</i><i>🕵️</i><i>🤔</i></span>
-   <small class="tsub">Balloon race, speaking gym, 20 questions and more!</small>
-   <span class="tbtn">🎮 PLAY</span></a>
+  <div class="tile t3"><span class="num">3</span><span class="ttl">🎮 Speaking games</span>
+   <div class="glist">
+    <a class="gi g1" href="#balloon"><span class="gim">${BALLOON}</span><span><b>Balloon race</b><small>Say words, fly!</small></span></a>
+    <a class="gi g2" href="#guess"><span class="gim"><img src="img/lily_think.webp" alt=""></span><span><b>20 questions</b><small>Guess the animal</small></span></a>
+    <a class="gi g3" href="#gym"><span class="gim"><img src="img/arthur_win.webp" alt=""></span><span><b>Speaking gym</b><small>Say it perfectly</small></span></a>
+    <a class="gi g4" href="#wyr"><span class="gim"><img src="img/emma_think.webp" alt=""></span><span><b>Would you rather?</b><small>Choose and say why</small></span></a>
+   </div>
+   <a class="tbtn" href="#talk">🎮 ALL GAMES</a></div>
  </div>
  <section class="strip"><div class="lvbox"><b>Level ${L.lv} · ${lvName(L.lv)}</b><div class="bar"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div><small>${L.into} / ${L.need} XP to the next level</small></div>
   <a class="sbtn sb1" href="#map">🗺️ My map<small>${done} / ${ms.length} stops</small></a><a class="sbtn sb2" href="#album">📒 My album<small>${albumCount()} / ${ALLW.length}</small></a><a class="sbtn sb3" href="#me">🏆 My trophies<small>${S.badges.length} / ${BADGES.length}</small></a></section>
@@ -49,7 +53,7 @@ function renderDetail(m,w){const ms=w.missions,mi=ms.indexOf(m),open=unlocked(mi
  if(S.world!=w.id){S.world=w.id;save()}
  app.innerHTML=`<section class="frame det">
  <div class="scw"><div class="sc">${scene(m.id)}<img class="onsc" src="${IMG[m.bud].talk}" alt="${BUD[m.bud].name}"></div>
-  ${open?`<button class="btn" id="go" style="width:100%;font-size:24px">${S.done[m.id]?'PLAY AGAIN':'START'} <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>`:`<div class="btn g" style="width:100%;font-size:18px">${LOCKI} Finish “${esc(ms[mi-1].title)}” first</div>`}</div>
+  ${open?`<button class="btn" id="go" style="width:100%;font-size:24px">${S.done[m.id]?'PLAY AGAIN':(TEACH[m.id]&&!(S.taught||{})[m.id]?'1. LEARN IT ▸':'START')} <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>${TEACH[m.id]&&(S.taught||{})[m.id]?`<button class="btn g" id="learn" style="width:100%">📘 Learn it again</button>`:''}`:`<div class="btn g" style="width:100%;font-size:18px">${LOCKI} Finish “${esc(ms[mi-1].title)}” first</div>`}</div>
  <div class="mid"><span class="ribbon">${ic(micon(m))}${esc(m.title)}</span>${m.unit?`<p class="unit">${esc(m.place)} · ${esc(m.unit)}</p>`:''}
   <h3>Your mission:</h3><p class="goal">${esc(m.goal)}</p>${m.goal_ca&&ST().catalan?`<details class="ca"><summary>En català</summary>${esc(m.goal_ca)}</details>`:''}
   <h3>You will learn:</h3><div class="words learn">${m.learn.map(x=>`<button data-w="${esc(x)}">${ic('speaker')}${esc(x)}</button>`).join('')}</div>
@@ -59,7 +63,7 @@ function renderDetail(m,w){const ms=w.missions,mi=ms.indexOf(m),open=unlocked(mi
   <div class="card"><h3>Your stars</h3><div class="dstars">${starsRow(S.done[m.id]||0)}</div><span class="note">About ${Math.round(m.steps.length*1.2)} minutes</span></div>
   <div class="card"><h3>Your buddy</h3><div class="buds" style="border:0;padding:0;background:none"><span class="av" style="margin:0 auto">${avatar(m.bud)}</span></div><b>${BUD[m.bud].name}</b></div></div></section>`;
  for(const b of app.querySelectorAll('.learn [data-w]'))b.onclick=()=>speak(b.dataset.w.replace(/…/g,' '),m.bud);
- if(open)document.getElementById('go').onclick=()=>startMission(m)}
+ if(open){document.getElementById('go').onclick=()=>{if(TEACH[m.id]&&!(S.taught||{})[m.id]&&!S.done[m.id])startTeach(m);else startMission(m)};const l=document.getElementById('learn');if(l)l.onclick=()=>startTeach(m)}}
 
 /* ---------- Win ---------- */
 function renderWin(m,n,xp,said,nb,stk=[]){const f=findMission(m.id),ms=f.w.missions,i=ms.indexOf(m),nxt=ms[i+1];const L=levelOf(S.xp);

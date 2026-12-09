@@ -8,8 +8,8 @@ function lips(who,on){clearInterval(lipT);
  for(const el of document.querySelectorAll('img[data-lip]')){if(!on||el.dataset.lip!=who){if(el.dataset.rest)el.src=el.dataset.rest;el.closest('.lipbox')?.classList.remove('speaking')}}
  if(!on)return;lipWho=who;const imgs=[...document.querySelectorAll(`img[data-lip="${who}"]`)];if(!imgs.length)return;
  for(const el of imgs)el.closest('.lipbox')?.classList.add('speaking');
- const seq=[2,1,0,2,2,1,0,1,2,0,2,1];let n=Math.floor(Math.random()*seq.length);
- lipT=setInterval(()=>{n=(n+1+(Math.random()<.3?1:0))%seq.length;for(const el of imgs){const fr=el.dataset.frames?el.dataset.frames.split(','):LIPF(who);el.src=fr[seq[n]]}},115)}
+ const seq=[1,0,2,1,0,1,2,0,1,1,0,2];let n=Math.floor(Math.random()*seq.length);
+ lipT=setInterval(()=>{n=(n+1+(Math.random()<.3?1:0))%seq.length;for(const el of imgs){const fr=el.dataset.frames?el.dataset.frames.split(','):LIPF(who);el.src=fr[seq[n]]}},135)}
 setInterval(()=>{for(const el of document.querySelectorAll('img[data-blink]')){if(el.closest('.speaking'))continue;const r=el.src;el.src=el.dataset.blink;setTimeout(()=>{if(!el.closest('.speaking'))el.src=el.dataset.rest},150)}},3800);
 const CALLF=k=>[`img/${k}_call.webp`,`img/${k}_c1.webp`,`img/${k}_c2.webp`];for(const k of Object.keys(BUD))for(const s of CALLF(k).concat(`img/${k}_cb.webp`)){const i=new Image();i.src=s}
 const lipImg=(k,rest,cls='fullav')=>`<img class="${cls}" data-lip="${k}" data-rest="${rest||IMG[k].idle}" src="${rest||IMG[k].idle}" alt="${BUD[k].name}">`;
@@ -200,4 +200,36 @@ function guessSaid(ns){const t=ns[0];const a=ANI[T.ani];
  botSay(yes?`Yes, ${v}!`:`No, ${neg}.`)}
 
 /* ---------- Route the child's words to the active mode ---------- */
-function modeSaid(ns){if(T.call)return callTurn(ns),1;if(T.gym)return gymSaid(ns),1;if(T.balloon)return balloonSaid(ns),1;if(T.wyr)return wyrSaid(ns),1;if(T.guess)return guessSaid(ns),1;return 0}
+function modeSaid(ns){if(T.teach)return teachSaid(ns),1;if(T.call)return callTurn(ns),1;if(T.gym)return gymSaid(ns),1;if(T.balloon)return balloonSaid(ns),1;if(T.wyr)return wyrSaid(ns),1;if(T.guess)return guessSaid(ns),1;return 0}
+
+/* ---------- Learn it! (teach the structures before a mission) ---------- */
+const clean=s=>String(s).replace(/…/g,' ... ').replace(/ \/ /g,'. ').replace(/—/g,'.');
+function startTeach(m){const items=TEACH[m.id]||[];if(!items.length){startMission(m);return}
+ T={mission:null,teach:1,m,bud:m.bud,items,i:0,ok:0,last:'',spoke:0,turns:0};
+ app.innerHTML=`<div class="frame teach"><div class="thd"><span class="tribbon">📘 Learn it!</span><b>${esc(m.title)}</b><div class="tdots2" id="tdots">${items.map((_,i)=>`<i data-i="${i}"></i>`).join('')}<i class="go">▶</i></div><button class="btn g" id="skip">Skip ▸</button></div>
+ <div class="tbody"><div class="tchar lipbox">${lipImg(m.bud)}</div><div class="tcard" id="tcard"></div></div>
+ <div class="ctrl"><div class="chips" id="chips"></div><div class="micwrap">${RAYS}<button class="mic" id="mic" data-s="ready" aria-label="Tap to speak">${MIC}<span class="lab" id="mst">Tap to speak</span></button></div><div class="note" id="mhint"></div>
+ <form class="type" id="typeF"><input id="typeIn" autocomplete="off" placeholder="Or type…" aria-label="Type"><button class="btn b">Send</button></form><div id="log" hidden></div></div></div>`;
+ document.body.classList.add('playing');document.getElementById('mic').onclick=startListen;
+ document.getElementById('skip').onclick=()=>{const mm=T.m;T=null;startMission(mm)};
+ document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const i=document.getElementById('typeIn');const v=i.value.trim();if(!v)return;i.value='';userSaid([v],'type')};
+ updMicHint();teachCard()}
+function teachCard(){if(!T||!T.teach)return;const it=T.items[T.i],c=document.getElementById('tcard');
+ for(const d of document.querySelectorAll('#tdots i'))d.className=d.classList.contains('go')?'go':(+d.dataset.i<T.i?'d':+d.dataset.i==T.i?'c':'');
+ if(!it){document.querySelector('#tdots .go').classList.add('c');
+  c.innerHTML=`<div class="tready"><span>🎉</span><h2>You're ready!</h2><p>Now use what you learned in the mission.</p><div class="tlearned">${T.items.map(x=>`<span>${esc(x.s)}</span>`).join('')}</div><button class="btn" id="tgo" style="font-size:24px">▶ START THE MISSION</button></div>`;
+  S.taught=S.taught||{};S.taught[T.m.id]=today();save();reward(0,5);
+  document.getElementById('tgo').onclick=()=>{const mm=T.m;T=null;startMission(mm)};botSay("Great! You're ready. Let's start the mission!");return}
+ c.innerHTML=`<span class="tnum">${T.i+1} of ${T.items.length}</span>
+  <h2 class="tstruct">${esc(it.s)}</h2>
+  <p class="ttip">💡 ${esc(it.tip)}</p>${ST().catalan?`<details class="ca"><summary>En català</summary>${esc(it.ca)}</details>`:''}
+  <div class="tex"><b>Examples:</b>${it.ex.map(x=>`<button data-x="${esc(x)}">${SPK}<span>${esc(x)}</span></button>`).join('')}</div>
+  <div class="tyou"><b>🎙️ Your turn! Say:</b><p class="tsay" id="tsay">${esc(it.say)}</p></div>
+  <button class="btn b" id="tnext">${T.i<T.items.length-1?'Next ▶':'Finish ▶'}</button>`;
+ for(const b of c.querySelectorAll('[data-x]'))b.onclick=()=>speak(b.dataset.x,T.bud);
+ document.getElementById('tnext').onclick=()=>{T.i++;teachCard()};
+ const seq=async()=>{await botSay(`Let's learn: ${clean(it.s)}`);if(!T||!T.teach)return;for(const x of it.ex){const b=c.querySelector(`[data-x="${CSS.escape(x)}"]`);b&&b.classList.add('hi');await speak(x,T.bud);b&&b.classList.remove('hi');if(!T||!T.teach)return}
+  await speak('Now you! Say: '+it.say,T.bud)};seq()}
+function teachSaid(ns){const it=T.items[T.i];if(!it){return}const r=colorLine(it.say.replace(/…/g,''),ns);const p=document.getElementById('tsay');if(p)p.innerHTML=r.html;
+ if(r.score>=.7){T.ok++;burst2();document.getElementById('tnext')?.classList.add('glow');speak(pick(PRAISE)+' Tap Next!',T.bud)}
+ else speak('Almost! Look at the orange words and try again.',T.bud)}

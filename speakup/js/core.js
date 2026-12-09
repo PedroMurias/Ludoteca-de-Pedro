@@ -108,15 +108,17 @@ function startListen(){if(micState=='speaking'&&synth){synth.cancel();setMic('re
  if(dict){dictBuf='';setMic('listening');listenStart=Date.now();dict.start().catch(e=>{setMic('ready');if(e&&/not_granted/.test(e.message||e))dict=null;noMic()});return}
  if(!SR||srBroken){noMic();return}
  if(!navigator.onLine){toast('No internet: type your answer instead.');noMic(true);return}
- try{rec=new SR();rec.lang='en-GB';rec.interimResults=true;rec.maxAlternatives=4;rec.continuous=false;let alts=[];
-  rec.onresult=e=>{clearTimeout(silenceT);const r=e.results[e.results.length-1];if(r.isFinal){alts=[...r].map(a=>a.transcript)}else interim(r[0].transcript)};
-  rec.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){srBroken=true;noMic()}};
-  rec.onend=()=>{clearTimeout(silenceT);if(micState=='listening')heard(alts)};
+ try{rec=new SR();rec.lang='en-GB';rec.interimResults=true;rec.maxAlternatives=4;rec.continuous=false;let alts=[],last='',err='';
+  rec.onresult=e=>{clearTimeout(silenceT);for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)alts=[...r].map(a=>a.transcript);else{last=r[0].transcript;interim(last)}}};
+  rec.onerror=e=>{err=e.error;if(err=='not-allowed'||err=='service-not-allowed'){srBroken=true;micHelp('perm')}else if(err=='audio-capture')micHelp('nomic');else if(err=='network')micHelp('net')};
+  rec.onend=()=>{clearTimeout(silenceT);if(micState=='listening'){if(!alts.length&&last)alts=[last];heard(alts)}};
   rec.start();listenStart=Date.now();setMic('listening');
-  silenceT=setTimeout(()=>{if(micState=='listening'){try{rec.stop()}catch(e){}}},7000)}catch(e){srBroken=true;noMic()}}
+  silenceT=setTimeout(()=>{if(micState=='listening'){try{rec.stop()}catch(e){}}},8000)}catch(e){srBroken=true;noMic()}}
+function micHelp(kind){document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
 function stopListen(){if(dict&&micState=='listening'){dict.stop().catch(()=>{})}else if(rec){try{rec.stop()}catch(e){}}}
 function heard(alts){S.sec+=Math.min(30,Math.round((Date.now()-listenStart)/1000));const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
- if(!a.length){setMic('ready');botSay("Sorry, I didn't hear you. Tap the microphone and try again!");return}
+ if(!a.length){setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2)document.body.classList.remove('hasmic');botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
+ window._miss=0;
  setMic('processing');const w=document.getElementById('whoAv');if(w&&T)w.innerHTML=full(T.bud,'think');setTimeout(()=>userSaid(a,'voice'),500)}
 function noMic(quiet){document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
 
