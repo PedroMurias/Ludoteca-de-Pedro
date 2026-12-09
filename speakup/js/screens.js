@@ -15,7 +15,7 @@ function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=level
  app.innerHTML=`<div class="home">
  <section class="frame hero"><div class="big">${full('arthur','idle')}</div>
   <div class="side"><div class="bubble">${esc(g1)}<span>${esc(g2)}</span></div>
-  <div class="micwrap">${RAYS}<button class="talkbtn" id="goTalk"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V21h2v-2.1A8 8 0 0 0 20 11z"/></svg>FREE<br>CHAT</button></div></div></section>
+  <div class="micwrap">${RAYS}<button class="talkbtn" id="goTalk"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V21h2v-2.1A8 8 0 0 0 20 11z"/></svg>LET'S<br>TALK!</button></div></div></section>
  <section class="card today"><div class="hd">${ic(micon(t))}<h2>${cont?'Continue your mission':allDone?'You finished this world!':ST().week&&ms.find(m=>m.id==ST().week)?'Stop of the week':'Next stop on your map'}</h2><span class="plus">${STARI}+30</span></div>
   <div class="body"><div class="sc">${scene((cont||t).id)}</div><div><h3>${esc((cont||t).title)}</h3><p class="wtag">${esc(w.name)} · ${esc((cont||t).place||'')}</p><p>${esc((cont||t).goal)}</p></div></div>
   <a class="btn" href="#stop/${(cont||t).id}" style="justify-self:end">${cont?'Continue':allDone?'Play again':'Play'} ${ARROW}</a></section>
@@ -27,7 +27,7 @@ function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=level
   <b style="color:#2a3f66">${L.into} / ${L.need} XP</b>
   <a class="btn g" href="#album" style="margin-top:6px">📒 My sticker album · ${albumCount()}/${ALLW.length}</a></section>
  </div>`;
- document.getElementById('goTalk').onclick=()=>{location.hash='chat'}}
+ document.getElementById('goTalk').onclick=()=>{location.hash='talk'}}
 
 /* ---------- Adventure map ---------- */
 function renderMap(){const ws=worldsOn(),w=curWorld(),ms=w.missions,nx=nextIdx(ms),done=ms.filter(m=>S.done[m.id]).length;
@@ -149,11 +149,17 @@ function renderTeacher(){const st=ST();
  document.getElementById('rep').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write(`<title>SpeakUp! report</title><style>body{font:14px sans-serif;padding:20px}td,th{border:1px solid #ccc;padding:4px 8px}table{border-collapse:collapse}</style><h1>SpeakUp! · ${today()}</h1><table><tr><th>Name</th><th>Stars</th><th>Minutes</th><th>Answers</th>${WORLDS.flatMap(x=>x.missions).map(m=>`<th>${esc(m.place||m.title)}</th>`).join('')}</tr>${ps.map(([id,p])=>`<tr><td>${esc(p.name)}</td><td>${p.stars}</td><td>${Math.floor(p.sec/60)}</td><td>${p.turns}</td>${WORLDS.flatMap(x=>x.missions).map(m=>`<td>${p.done[m.id]?'★'.repeat(p.done[m.id]):''}</td>`).join('')}</tr>`).join('')}</table>`);w.document.close();w.print()}}
 
 /* ---------- Router ---------- */
-function route(){if(synth)synth.cancel();if(micState=='listening')stopListen();micState='ready';if(T&&!T.first){T=null}document.body.classList.remove('playing');
+function route(){for(const m of document.querySelectorAll('.modal'))m.remove();clearInterval(callTimer);lips(null,false);if(synth)synth.cancel();if(micState=='listening')stopListen();micState='ready';if(T&&!T.first){T=null}document.body.classList.remove('playing');
  const h=decodeURIComponent((location.hash||'#home').slice(1));
  if(h=='teacher'){nav('');renderTeacher();return}
  if(!S||h=='players'){nav('');renderPlayers();return}
- if(h=='chat'){nav('chat');openChat('arthur')}
+ if(h=='chat'){nav('talk');openChat('arthur')}
+ else if(h=='talk'){nav('talk');renderTalk()}
+ else if(h.startsWith('call/')&&BUD[h.slice(5)]){nav('talk');startCall(h.slice(5))}
+ else if(h=='gym'){nav('talk');startGym()}
+ else if(h=='balloon'){nav('talk');startBalloon()}
+ else if(h=='wyr'){nav('talk');startWyr()}
+ else if(h=='guess'){nav('talk');startGuess()}
  else if(h=='map'||h=='missions'){nav('map');renderMap()}
  else if(h=='me'||h=='progress'){nav('me');renderMe()}
  else if(h=='album'){nav('me');renderAlbum()}

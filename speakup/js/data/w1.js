@@ -8,6 +8,7 @@ const W1=[
   {c:'Game: listen and tap',g:'tap',set:['pizza','sandwich','cookie','cake','burger','ice cream','apple'],rounds:3},
   {c:'Order something to eat',b:"Would you like something to eat?",s:'foods',cards:FOODS,ok:"Yum! One {x} for you.",m:"Can I have a sandwich, please?"},
   {c:'Game: repeat after me',g:'repeat',line:"Can I have a cookie, please?"},
+  {c:'Choose and say',t:'choose',b:'Would you like something sweet?',opts:[{say:'Yes, an ice cream, please.',k:/ice ?cream/,r:'Here you are! A big ice cream for you.'},{say:'Yes, a cookie, please.',k:/cookie/,r:'One big cookie for you!'},{say:'No, thank you.',k:/\bno\b/,r:'Okay! Maybe next time.'}],m:'Yes, a cookie, please.'},
   {c:'Say thank you',b:"Here you are! That's three euros, please.",re:/\b(thank|thanks|cheers|here you are)\b/,ok:"You're welcome! Enjoy your food!",m:"Here you are. Thank you!"}]},
  {id:'school',title:'At school',cat:'Everyday Life',lv:'Easy',bud:'emma',pin:[35,75],goal:'Meet Emma on your first day and make a new friend!',learn:["My favourite subject is…","Here's a…","See you tomorrow!"],steps:[
   {c:'Say hello',b:"Hi! I'm Emma. Is it your first day at this school?",re:/\b(yes|no|yeah|hi|hello|hey|it is)\b/,ok:"Cool! Let me show you around.",m:"Hi! Yes, it is."},
@@ -28,6 +29,7 @@ const W1=[
   {c:'Game: what is it?',g:'say',set:['giraffe','elephant','lion','monkey','zebra','penguin','tiger','bear','hippo','kangaroo','panda','parrot'],rounds:3},
   {c:'Describe it',b:"What is it like? Is it big or small? What colour is it?",s:'adjectives',cards:['big','small','yellow','grey','brown','orange'],ok:"Yes, it's {x}! Great describing!",m:"It's big and yellow."},
   {c:'Game: listen and tap',g:'tap',set:['tiger','bear','hippo','kangaroo','panda','parrot'],rounds:3},
+  {c:'Choose and say',t:'choose',b:'Which animals shall we visit now?',opts:[{say:'The lions, please!',k:/lions?/,r:'Roar! The lions are sleeping in the sun.'},{say:'The monkeys, please!',k:/monkeys?/,r:'Look! The monkeys are jumping!'},{say:'The penguins, please!',k:/penguins?/,r:'The penguins are swimming. So cute!'}],m:'The monkeys, please!'},
   {c:'Say your favourite',b:"Which is your favourite animal at the zoo?",s:'animals',cards:['tiger','panda','kangaroo','parrot','lion','monkey'],ok:"{P} are amazing! Thanks for visiting the zoo!",m:"My favourite animal is the panda."}]},
  {id:'shop',title:'At the shop',cat:'Food & Shopping',lv:'Medium',bud:'ben',pin:[73,68],goal:'Buy a present for a friend and ask the price!',learn:["I'm looking for…","I'd like a … one","How much is it?"],steps:[
   {c:'Answer the shop assistant',b:"Good morning! Can I help you?",re:/\b(yes|please|hello|hi|good morning|looking for|want|like)\b/,ok:"Of course! Let's have a look.",m:"Yes, please. I'm looking for a present."},

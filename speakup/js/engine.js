@@ -25,7 +25,7 @@ function lightCard(w){const c=document.querySelector(`#board .vc[data-w="${CSS.e
 /* ---------- Talk screen ---------- */
 function talkUI(){const m=T.mission;
  app.innerHTML=`<div class="frame talk ${m?'mission':''}">
- <aside class="who"><div class="av" id="whoAv">${full(T.bud,'idle')}</div><span class="nm">${BUD[T.bud].name}</span>
+ <aside class="who"><div class="av lipbox" id="whoAv">${lipImg(T.bud)}</div><span class="nm">${BUD[T.bud].name}</span>
  ${m?`<div class="goalbox"><span class="ribbon" style="font-size:19px;margin-bottom:8px">${ic(micon(m))}${esc(m.title)}</span><div style="margin-bottom:8px">${esc(m.goal)}</div><ol class="chl" id="chl">${m.steps.map((s,i)=>`<li data-i="${i}"><b style="background:#9db3d6">${s.g?'★':i+1}</b>${esc(s.c)}</li>`).join('')}</ol></div>`:`<p style="margin:0;color:var(--soft);font-weight:800">Loves talking about:<br>${BUD[T.bud].topic}</p>`}</aside>
  <section class="chatcol"><div class="log" id="log" aria-live="polite"></div><div class="board" id="board" hidden></div>
  <div class="ctrl"><div class="chips" id="chips"></div>
@@ -51,7 +51,7 @@ function clearInterim(){const d=document.getElementById('intr');if(d)d.remove()}
 function botSay(t,who){if(!T)return Promise.resolve();who=who||T.bud;T.last=t;T.lastWho=who;
  const d=add('bot'+(who!=T.bud?' other':''),`${who!=T.bud?`<i class="mini">${avatar(who)}</i>`:''}<span></span><button class="sp" aria-label="Listen">${SPK}</button>`);
  if(d){d.querySelector('span').textContent=t;d.querySelector('.sp').onclick=()=>speak(t,who)}
- const a=document.getElementById('whoAv');if(a&&who==T.bud)a.innerHTML=full(T.bud,'talk');return speak(t,who).then(()=>{if(a&&T)a.innerHTML=full(T.bud,'idle')})}
+ if(T.call)caption(t);const a=document.getElementById('whoAv');if(a&&who==T.bud&&!a.querySelector('[data-lip]'))a.innerHTML=lipImg(T.bud);return speak(t,who)}
 function chips(list,cost=COST.chip){const c=document.getElementById('chips');if(!c)return;c.innerHTML=list.map(x=>`<button>${esc(x)}</button>`).join('');
  for(const b of c.children)b.onclick=()=>{const v=b.textContent;c.innerHTML='';listenStart=Date.now();if(T&&T.mission)T.help+=cost;userSaid([v],'chip')}}
 
@@ -79,11 +79,15 @@ function runStep(){if(!T||!T.mission)return;const m=T.mission;if(T.i>=m.steps.le
  const st=m.steps[T.i];T.tries=0;markStep();chips([]);board([]);
  if(st.g){startGame(st);return}
  if(st.t=='listen'){runListen(st);return}
+ if(st.t=='choose'){botSay(st.b).then(()=>{if(!T)return;const b=document.getElementById('board');b.hidden=false;b.innerHTML=`<div class="bt">Choose one and SAY it!</div><div class="saybubs">${st.opts.map((o,i)=>`<button data-i="${i}"><i>${MIC}</i>${esc(o.say)}</button>`).join('')}</div>`;for(const x of b.querySelectorAll('.saybubs button'))x.onclick=()=>{if(micState=='speaking')return;T.help+=COST.chip;userSaid([st.opts[+x.dataset.i].say],'chip')}});return}
  if(st.cards)board(st.cards,{title:'Ideas: tap a picture to hear it'});
  else if(st.s&&!st.final){const l=(SLOT[st.s]||[]).filter(w=>VIMG.has(w)||EMO[w]);if(l.length>=3)board(shuffle(l).slice(0,4),{title:'Ideas: tap a picture to hear it'})}
  botSay(st.b)}
 function nextStep(){if(!T)return;T.game=null;T.i++;runStep()}
-function missionTurn(ns,shown){const st=T.mission.steps[T.i];if(!st||st.g||st.t=='listen')return;
+function chooseTurn(st,ns){const o=st.opts.find(o=>ns.some(t=>o.k.test(t)))||st.opts.find(o=>{const w=norm(o.say).trim().split(' ');return ns.some(t=>w.filter(x=>t.includes(' '+x+' ')).length/w.length>=.6)});
+ if(o){const i=st.opts.indexOf(o);const bt=document.querySelector(`.saybubs button[data-i="${i}"]`);if(bt)bt.classList.add('ok');burst();if(st.final&&T.tries==0)T.finalOk=true;botSay(o.r).then(nextStep);return}
+ T.tries++;if(T.tries==1){T.help+=COST.hint;botSay('Choose one of the bubbles and say it!')}else{T.help+=COST.after;const o2=st.opts[0];botSay(`Let's say: “${o2.say}” ${o2.r}`).then(nextStep)}}
+function missionTurn(ns,shown){const st=T.mission.steps[T.i];if(!st||st.g||st.t=='listen')return;if(st.t=='choose'){chooseTurn(st,ns);return}
  let hit=null,src=ns[0];for(const t of ns){hit=test(st,t);if(hit){src=t;break}}
  if(!hit&&CATW.test(src)){T.tries++;chips([st.m]);botSay(`In English, please! You can say: ${st.m}`);return}
  let rc=recast(src.trim());
@@ -114,6 +118,8 @@ function userSaid(alts,how){if(!T)return;if(T.first){setMic('ready');firstSaid(a
  if(how=='voice')T.spoke++;T.turns++;
  const ns=alts.map(norm);if(!S.days.includes(today()))S.days.push(today());save();setMic('ready');
  if(how!='chip'){const got=collect(ns);if(T.mission)T.stk=(T.stk||[]).concat(got)}
+ if(T.call)caption(shown,'you');
+ if(modeSaid(ns))return;
  if(T.game)gameSaid(ns);else if(T.mission)missionTurn(ns,shown);else chatTurn(ns)}
 
 /* ---------- Mini-games ---------- */
@@ -145,8 +151,9 @@ const aOrAn=w=>/^[A-Z]/.test(w)?w:(SLOT.hobbies||[]).includes(w)||/s$/.test(w)?w
 function gameSaid(ns){const g=T.game;
  if(g.type=='repeat'){const tw=norm(g.line).trim().split(' ');let best=0;for(const t of ns){const s=t.trim().split(' ');const hit=tw.filter(w=>s.includes(w)||s.some(k=>k.length>=4&&lev(k,w)<=1)).length;best=Math.max(best,hit/tw.length)}
   const n=best>=.9?3:best>=.6?2:best>=.3?1:0;
-  if(n>=2||g.tries>=1){chips([]);if(n>=2)burst();else T.help+=COST.game;add('game',`<span class="gstars">${starsRow(Math.max(n,1))}</span><b>${n>=3?'Perfect!':n==2?'Very good!':'Good try!'}</b>`);botSay(n>=2?pick(PRAISE):`Good try! Listen: ${g.line}`).then(nextStep)}
-  else{g.tries++;botSay(`Almost! Listen again: ${g.line}`)}return}
+  const cl=colorLine(g.line,ns);add('game cline',`<span class="gstars">${starsRow(Math.max(n,1))}</span><b class="cl">${cl.html}</b>`);
+  if(n>=2||g.tries>=1){chips([]);if(n>=2)burst();else T.help+=COST.game;botSay(n>=2?pick(PRAISE):`Good try! Listen: ${g.line}`).then(nextStep)}
+  else{g.tries++;botSay(`Almost! Look at the orange words. Listen again: ${g.line}`)}return}
  if(g.type=='say'){const w=g.target;const hit=ns.some(t=>t.includes(' '+w+' ')||t.includes(' '+plural(w)+' '));
   if(hit){g.good+=g.tries?0:1;g.round++;lightCard(w);burst();botSay(`Yes! It's ${aOrAn(vlabel(w))}!`).then(gameRound)}
   else{g.tries++;if(g.tries>=2){g.round++;botSay(`It's ${aOrAn(vlabel(w))}. Say it with me: ${vlabel(w)}!`).then(gameRound)}else{botSay('Try again! Look carefully.');chips([vlabel(w)])}}return}
@@ -179,5 +186,5 @@ function chatTurn(ns){const q=T.q;const t=ns[0];let hit=null;for(const x of ns){
  T.qi=(T.qi+1)%T.order.length;T.q=Q[T.bud][T.order[T.qi]];if(hit&&hit.x)lightCard(hit.x);botSay(r).then(()=>{if(!T)return;chatCards();botSay(T.q.q)})}
 function chatCards(){const q=T.q;const l=q&&q.s?shuffle(SLOT[q.s].filter(w=>VIMG.has(w)||COLHEX[w])).slice(0,6):[];board(l,{title:l.length?'Ideas: tap a picture to hear it':''})}
 function endTalk(){if(synth)synth.cancel();if(micState=='listening')stopListen();const wasChat=T&&!T.mission;const n=T?T.n||0:0;T=null;micState='ready';document.body.classList.remove('playing');
- if(wasChat&&n>0){modal(`${full('arthur','win')}<h2>Great chat!</h2><p style="margin:0;font-weight:800">You answered ${n} question${n>1?'s':''}. Keep talking every day!</p><a class="btn" href="#home">Back to Home</a>`,(m,close)=>{m.querySelector('a').onclick=close})}
+ if(wasChat&&n>0)setTimeout(()=>{modal(`${full('arthur','win')}<h2>Great chat!</h2><p style="margin:0;font-weight:800">You answered ${n} question${n>1?'s':''}. Keep talking every day!</p><a class="btn" href="#home">Back to Home</a>`,(m,close)=>{m.querySelector('a').onclick=close})},60)
  location.hash='home';if(location.hash=='#home')route()}

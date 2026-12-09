@@ -94,7 +94,7 @@ if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
 let micState='ready';
 function speak(text,who){return new Promise(res=>{if(!synth){res();return}
  try{synth.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[“”"]/g,'').replace(/…/g,'...'));u.lang='en-GB';u.rate=(slow||DB.settings.slow)?.72:.92;u.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)u.voice=voice;
- let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
+ let done=false;const fin=()=>{if(!done){done=true;if(typeof lips=='function')lips(who,false);res()}};u.onend=fin;u.onerror=fin;u.onstart=()=>{if(typeof lips=='function')lips(who,true)};setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
 
 /* ---------- Voice: listening ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dict=null,rec=null,srBroken=false,dictBuf='',listenStart=0,silenceT=null;
