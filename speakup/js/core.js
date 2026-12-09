@@ -36,7 +36,7 @@ const MICON={cafe:'coffee',shop:'cart',zoo:'leaf',school:'house',friend:'people'
 const micon=m=>MICON[m.id]||CATICON[m.cat]||'rocket';
 const AVS=['🦊','🐼','🐯','🐸','🐵','🦁','🐨','🐙','🦄','🐧','🐶','🐱','🐻','🦉','🐢','🐬'];
 const AVC=['#ffd9a8','#e3f0ff','#ffe7a3','#d6f5d6','#f3e0c8','#ffe2b8','#e6e9ef','#ffd6e0','#efe1ff','#d9f2ff','#f4e6d6','#fff0c2','#f0dccb','#e8e0d4','#d7f3e3','#d4ecff'];
-const pav=(p,cls='pav')=>`<span class="${cls}" style="background:${AVC[p.av%AVC.length]}">${AVS[p.av%AVS.length]}</span>`;
+const NAV=12;const pav=(p,cls='pav')=>`<span class="${cls} img"><img src="img/av_${(p.av||0)%NAV}.webp" alt=""></span>`;
 
 /* ---------- Store: several players per device ---------- */
 const KEY='speakup.v2',OLDKEY='speakup.v1';
@@ -98,7 +98,7 @@ function speak(text,who){return new Promise(res=>{if(!synth){res();return}
 
 /* ---------- Voice: listening ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dict=null,rec=null,srBroken=false,dictBuf='',listenStart=0,silenceT=null;
-if(window.claude&&window.claude.use){window.claude.use('dictation').then(d=>{if(!d)return;dict=d;
+if(window.claude&&window.claude.use){window.claude.use('dictation').then(d=>{if(!d)return;dict=d;document.body.classList.add('hasmic');
  d.onPartial(({text})=>interim(dictBuf+' '+text));d.onFinal(({text})=>{dictBuf+=' '+text;interim(dictBuf)});
  d.onState(({state})=>{if(state=='idle'&&micState=='listening')heard([dictBuf.trim()])});updMicHint()}).catch(()=>{})}
 function canMic(){return !!dict||(!!SR&&!srBroken)}
@@ -118,7 +118,7 @@ function stopListen(){if(dict&&micState=='listening'){dict.stop().catch(()=>{})}
 function heard(alts){S.sec+=Math.min(30,Math.round((Date.now()-listenStart)/1000));const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
  if(!a.length){setMic('ready');botSay("Sorry, I didn't hear you. Tap the microphone and try again!");return}
  setMic('processing');const w=document.getElementById('whoAv');if(w&&T)w.innerHTML=full(T.bud,'think');setTimeout(()=>userSaid(a,'voice'),500)}
-function noMic(quiet){setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
+function noMic(quiet){document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
 
 /* ---------- Small UI helpers ---------- */
 function toast(t){const d=document.createElement('div');d.className='card toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}

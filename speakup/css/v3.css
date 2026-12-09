@@ -1,0 +1,90 @@
+/* ===== SpeakUp! v3: colourful, clearer layout ===== */
+body{background:radial-gradient(circle at 10% 0%,#ffe9a8 0,transparent 30%),radial-gradient(circle at 95% 10%,#d9ccff 0,transparent 32%),radial-gradient(circle at 50% 100%,#bfe9ff 0,transparent 45%),#eaf4ff}
+/* nav colours */
+nav a[data-v=home].on{background:linear-gradient(180deg,#58a2ff,#2b6ff2);border-color:#1d55d6;box-shadow:0 4px 0 #1640a8}
+nav a[data-v=map].on{background:linear-gradient(180deg,#ffb653,#ff8a1f);border-color:#e06d00;box-shadow:0 4px 0 #b85400}
+nav a[data-v=talk].on{background:linear-gradient(180deg,#4fdca5,#1fb27a);border-color:#159062;box-shadow:0 4px 0 #0f7a52}
+nav a[data-v=me].on{background:linear-gradient(180deg,#a98cff,#7a57ea);border-color:#6240d6;box-shadow:0 4px 0 #4c2fb0}
+nav a.on svg rect{fill:#fff}
+/* avatars as pictures */
+.pav.img{background:#fff;padding:0;overflow:hidden}.pav.img img{width:100%;height:100%;object-fit:cover;display:block}
+.pav.xl{width:132px;height:132px;border-width:5px}
+.avgrid button{padding:0;overflow:hidden;background:#fff;width:78px;height:78px}.avgrid button img{width:100%;height:100%;object-fit:cover}
+.players .pav.lg{width:96px;height:96px}
+/* type box only when there is no microphone */
+body.hasmic .type{display:none}
+/* ---------- HOME ---------- */
+.home2{display:grid;gap:18px}
+.hello{display:flex;align-items:center;gap:18px;padding:16px 22px;border-radius:28px;background:linear-gradient(120deg,#2b6ff2,#5b8cff 55%,#8b6cf0);color:#fff;box-shadow:0 8px 24px rgba(43,111,242,.3)}
+.hav{flex:none;width:92px;height:92px;border-radius:50%;overflow:hidden;background:#cfe6ff;border:4px solid #fff}.hav img{width:100%;height:100%;object-fit:cover}
+.hello h1{margin:0;font-size:34px;color:#fff}.hello p{margin:2px 0 0;font-size:19px;font-weight:800;color:#e6edff}.hello p b{color:#ffd24d}
+.hstats{margin-left:auto;display:flex;gap:10px}
+.st{display:grid;justify-items:center;min-width:86px;padding:8px 10px;border-radius:18px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-size:20px}
+.st b{font-family:"Baloo 2";font-size:28px;line-height:1}.st small{font-weight:800;opacity:.9}
+.tiles3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px}
+.tile{position:relative;display:grid;align-content:start;gap:10px;padding:20px 18px 18px;border-radius:30px;text-decoration:none;color:#13254a;border:4px solid #fff;box-shadow:0 10px 26px rgba(20,40,90,.16);min-height:380px;transition:transform .15s}
+.tile:hover{transform:translateY(-4px)}
+.tile .num{position:absolute;top:-14px;left:-10px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2";font-size:28px;font-weight:800;color:#fff;border:4px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.tile .ttl{font-family:"Baloo 2";font-size:26px;font-weight:800}
+.tile .tsub{font-weight:800;opacity:.85;font-size:15px}
+.tile .tbtn{margin-top:auto;justify-self:stretch;text-align:center;font-family:"Baloo 2";font-size:26px;font-weight:800;padding:12px;border-radius:20px;color:#13254a;background:linear-gradient(180deg,#ffe066,#ffc21a);box-shadow:0 6px 0 #d49a00;text-decoration:none;animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04)}}
+.t1{background:linear-gradient(180deg,#fff6d6,#ffe08a)}.t1 .num{background:#ff9f1a}
+.t1 .tsc{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10;border:3px solid #fff}.t1 .tsc img{width:100%;height:100%;object-fit:cover;display:block}
+.tplace{position:absolute;left:10px;bottom:10px;background:#ff6b5b;color:#fff;font-weight:900;padding:3px 12px;border-radius:99px}
+.t1 .tt{font-family:"Baloo 2";font-size:28px;line-height:1.1}
+.tdots{display:flex;gap:6px}.tdots i{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #e2b23c}.tdots i.d{background:#2fc38b;border-color:#1f9a6b}.tdots i.c{background:#ff6b5b;border-color:#d4483a;transform:scale(1.25)}
+.t2{background:linear-gradient(180deg,#e0fbef,#9ff0cb)}.t2 .num{background:#1fb27a}.t2 .tbtn{background:linear-gradient(180deg,#4fdca5,#1fb27a);color:#fff;box-shadow:0 6px 0 #0f7a52}
+.theads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.theads a{display:grid;justify-items:center;gap:2px;text-decoration:none;color:#0f5a3c;font-weight:900}
+.theads img{width:86px;height:86px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 4px 0 #6fd6a8}
+.theads a:hover img{transform:scale(1.07)}
+.t3{background:linear-gradient(180deg,#f1ebff,#cbb8ff)}.t3 .num{background:#7a57ea}.t3 .tbtn{background:linear-gradient(180deg,#a98cff,#7a57ea);color:#fff;box-shadow:0 6px 0 #4c2fb0}
+.ticons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ticons i{font-style:normal;font-size:52px;display:grid;place-items:center;background:#fff;border-radius:22px;aspect-ratio:1.4;box-shadow:0 4px 0 #b9a5f2}
+.strip{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:14px;align-items:stretch}
+.lvbox{background:#fff;border-radius:22px;padding:14px 18px;display:grid;gap:6px;border:3px solid #e3edfc}.lvbox b{font-family:"Baloo 2";font-size:20px}.lvbox small{font-weight:800;color:var(--soft)}
+.sbtn{display:grid;align-content:center;justify-items:center;text-align:center;border-radius:22px;font-family:"Baloo 2";font-size:22px;font-weight:800;text-decoration:none;color:#fff;padding:10px;border:3px solid #fff}
+.sbtn small{font-family:Nunito;font-size:14px;font-weight:900;opacity:.9}
+.sb1{background:linear-gradient(180deg,#ffb653,#ff8a1f)}.sb2{background:linear-gradient(180deg,#ffd24d,#f5a524);color:#5b3b00}.sb3{background:linear-gradient(180deg,#ff8f87,#ff5f57)}
+@media(max-width:980px){.tiles3{grid-template-columns:1fr}.tile{min-height:0}.strip{grid-template-columns:1fr 1fr 1fr}.lvbox{grid-column:1/-1}.hstats{display:none}.hello h1{font-size:26px}.hav{width:70px;height:70px}}
+/* ---------- ME ---------- */
+.mepage{display:grid;gap:18px}
+.mehead{display:flex;gap:24px;align-items:center;padding:22px 26px;border-radius:30px;background:linear-gradient(120deg,#7a57ea,#a98cff 50%,#ff8fc8);color:#fff;box-shadow:0 8px 24px rgba(122,87,234,.3)}
+.bigav{position:relative;padding:0;border-radius:50%}.bigav i{position:absolute;right:0;bottom:4px;background:#fff;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.mi{flex:1;display:grid;gap:6px}.mi h1{margin:0;font-size:40px;color:#fff}.lvtag{justify-self:start;background:#ffd24d;color:#5b3b00;font-weight:900;padding:4px 14px;border-radius:99px}
+.bar.w{background:rgba(255,255,255,.35)}.mi small{font-weight:800}
+.ctiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ctile{display:grid;gap:2px;padding:16px;border-radius:24px;color:#fff;border:4px solid #fff;box-shadow:0 6px 16px rgba(20,40,90,.12)}
+.ctile span{font-size:30px}.ctile b{font-family:"Baloo 2";font-size:40px;line-height:1}.ctile small{font-weight:900;font-size:15px}
+.c1{background:linear-gradient(160deg,#58a2ff,#2b6ff2)}.c2{background:linear-gradient(160deg,#ff8f87,#ff5f57)}.c3{background:linear-gradient(160deg,#4fdca5,#1fb27a)}.c4{background:linear-gradient(160deg,#a98cff,#7a57ea)}
+.albumlink{border:4px solid #fff;border-radius:24px;background:linear-gradient(120deg,#fff2bf,#ffd24d)}.albumlink em{font-style:normal;font-weight:900;display:flex;gap:4px;align-items:center;background:#fff;padding:6px 14px;border-radius:99px}
+.trophies,.phrases{background:#fff;border-radius:26px;padding:18px 20px;border:3px solid #e3edfc}.trophies h2,.phrases h2{margin:0 0 12px;font-size:26px}.trophies h2 small{color:var(--soft);font-size:16px}
+.tgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.tro{display:grid;justify-items:center;text-align:center;gap:2px;padding:14px 8px;border-radius:20px;background:#f2f4f8;color:#9aa6b8;border:3px dashed #d6dde8}
+.tro span{font-size:38px;filter:grayscale(1);opacity:.6}.tro b{font-size:16px}.tro small{font-weight:700;font-size:13px}
+.tro.got{background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.12)}.tro.got span{filter:none;opacity:1}
+.mebtns{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:820px){.ctiles{grid-template-columns:1fr 1fr}.mehead{flex-direction:column;text-align:center}.lvtag{justify-self:center}.mi h1{font-size:32px}}
+/* ---------- TALK hub ---------- */
+.talkhub{background:linear-gradient(180deg,#e9fff5,#fff)}
+.caller{background:linear-gradient(180deg,#e0fbef,#fff);border-color:#bdf0d8}
+.caller .lipbox{width:104px;height:104px;border-color:#fff;box-shadow:0 0 0 4px #4fdca5}
+.gcard{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 18%,#fff),#fff);border-color:color-mix(in srgb,var(--c) 30%,#fff)}
+/* ---------- VIDEO CALL ---------- */
+.callscr{min-height:auto;background:linear-gradient(160deg,#1b1f4d,#2d2a7a 60%,#3b1f6b);padding:18px 18px 22px;gap:14px}
+.cvideo{position:relative;width:min(100%,760px);aspect-ratio:4/3;border-radius:28px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.4);border:4px solid rgba(255,255,255,.25)}
+.cvideo .cimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.cvideo.speaking{border-color:#4fdca5;box-shadow:0 0 0 6px rgba(79,220,165,.35),0 20px 50px rgba(0,0,0,.4)}
+.cvideo.speaking .cimg{animation:none}
+.cvideo .ctop{position:absolute;top:12px;left:12px;right:12px;justify-content:flex-start;width:auto;background:rgba(0,0,0,.38);padding:6px 14px;border-radius:99px;backdrop-filter:blur(4px)}
+.cvideo .ctop b{font-size:20px}#ctime{margin-left:auto}
+.cvideo .cself{top:auto;bottom:14px;right:14px;width:110px;padding:6px;border-radius:18px;background:rgba(255,255,255,.2);backdrop-filter:blur(4px)}
+.cvideo .cself .pav{width:84px;height:84px;border-radius:14px}.cvideo .cself .pav img{border-radius:12px}
+.cvideo .ccap{position:absolute;left:14px;right:140px;bottom:14px;max-width:none;font-size:22px;text-align:left}
+.cbar{gap:16px}
+.cbtn{width:72px;height:72px;display:grid;place-items:center;align-content:center;gap:0;border-radius:22px}.cbtn b{font-size:24px;line-height:1}.cbtn small{font-size:11px;font-weight:900}
+.cbtn.red{transform:none;background:#ff4d4d}.cbtn.red b{display:inline-block;transform:rotate(135deg)}
+@media(max-width:820px){.cvideo{aspect-ratio:3/4}.cvideo .ccap{right:14px;bottom:110px;font-size:18px}.cvideo .cself{width:80px}.cvideo .cself .pav{width:60px;height:60px}.cvideo .cself span{display:none}.cbtn{width:58px;height:58px}.cbar{gap:8px}}
+/* mission screen colour accents */
+.talk .who{background:linear-gradient(180deg,#eef5ff,#fff)}
+.page{background:rgba(255,255,255,.92)}

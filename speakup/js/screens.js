@@ -9,25 +9,29 @@ function greeting(){const last=S.days[S.days.length-1];if(!S.days.length)return[
  if(last==today())return['Welcome back, '+S.name+'!','Let\'s keep going!'];
  const d=(new Date()-new Date(last.replace(/-(\d)(?!\d)/g,'-0$1')))/864e5;
  if(d>4)return['I missed you, '+S.name+'!','Ready for a new adventure?'];return['Hi, '+S.name+'!','Ready to practise English today?']}
-function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=levelOf(S.xp),[g1,g2]=greeting();
- const cont=S.prog&&S.prog.date==today()&&!S.done[S.prog.id]&&ms.find(m=>m.id==S.prog.id);
- const allDone=ms.every(m=>S.done[m.id]);
- app.innerHTML=`<div class="home">
- <section class="frame hero"><div class="big">${full('arthur','idle')}</div>
-  <div class="side"><div class="bubble">${esc(g1)}<span>${esc(g2)}</span></div>
-  <div class="micwrap">${RAYS}<button class="talkbtn" id="goTalk"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V21h2v-2.1A8 8 0 0 0 20 11z"/></svg>LET'S<br>TALK!</button></div></div></section>
- <section class="card today"><div class="hd">${ic(micon(t))}<h2>${cont?'Continue your mission':allDone?'You finished this world!':ST().week&&ms.find(m=>m.id==ST().week)?'Stop of the week':'Next stop on your map'}</h2><span class="plus">${STARI}+30</span></div>
-  <div class="body"><div class="sc">${scene((cont||t).id)}</div><div><h3>${esc((cont||t).title)}</h3><p class="wtag">${esc(w.name)} · ${esc((cont||t).place||'')}</p><p>${esc((cont||t).goal)}</p></div></div>
-  <a class="btn" href="#stop/${(cont||t).id}" style="justify-self:end">${cont?'Continue':allDone?'Play again':'Play'} ${ARROW}</a></section>
- <section class="card adv"><div class="hdr">${ic('rocket')}<h2>${esc(w.name)}</h2><a class="seeall" href="#map">Open the map →</a></div>
-  <div class="mgrid">${ms.filter(m=>m.id!=t.id).slice(0,4).map(m=>mcard(m,ms)).join('')}</div></section>
- <section class="card lvl"><div class="hd">${ic('star')}<h2>Your Progress</h2></div>
-  <div class="row"><span class="big">Level ${L.lv}</span><img src="img/ic_trophy.webp" alt=""></div><b class="lvn">${lvName(L.lv)}</b>
-  <div class="bar" role="progressbar" aria-valuenow="${L.into}" aria-valuemax="${L.need}"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div>
-  <b style="color:#2a3f66">${L.into} / ${L.need} XP</b>
-  <a class="btn g" href="#album" style="margin-top:6px">📒 My sticker album · ${albumCount()}/${ALLW.length}</a></section>
- </div>`;
- document.getElementById('goTalk').onclick=()=>{location.hash='talk'}}
+function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=levelOf(S.xp),[g1]=greeting();
+ const cont=S.prog&&S.prog.date==today()&&!S.done[S.prog.id]&&ms.find(m=>m.id==S.prog.id);const m=cont||(ST().week&&ms.find(x=>x.id==ST().week&&!S.done[x.id]))||t;
+ const done=ms.filter(x=>S.done[x.id]).length,first=!S.turns||S.turns<2;
+ app.innerHTML=`<div class="home2">
+ <section class="hello"><span class="hav lipbox">${lipImg('arthur','img/arthur_head.webp','')}</span><div><h1>${esc(g1)} 👋</h1><p>${first?'Start here! Tap the big yellow <b>PLAY</b> button.':'What do you want to do today? Choose 1, 2 or 3!'}</p></div>
+  <div class="hstats"><span class="st s1">⭐ <b>${S.stars}</b><small>stars</small></span><span class="st s2">🏅 <b>${L.lv}</b><small>level</small></span><a class="st s3" href="#album">📒 <b>${albumCount()}</b><small>stickers</small></a></div></section>
+ <div class="tiles3">
+  <a class="tile t1" href="#stop/${m.id}"><span class="num">1</span><span class="ttl">🗺️ Adventure</span>
+   <span class="tsc">${scene(m.id)}<span class="tplace">${esc(m.place||'')}</span></span>
+   <b class="tt">${esc(m.title)}</b><span class="tdots">${ms.map(x=>`<i class="${S.done[x.id]?'d':x.id==m.id?'c':''}"></i>`).join('')}</span><small class="tsub">${esc(w.name)} · stop ${ms.indexOf(m)+1} of ${ms.length}</small>
+   <span class="tbtn">▶ ${cont?'CONTINUE':'PLAY'}</span></a>
+  <div class="tile t2"><span class="num">2</span><span class="ttl">📞 Call a friend</span>
+   <div class="theads">${Object.keys(BUD).map(k=>`<a href="#call/${k}" aria-label="Call ${BUD[k].name}"><img src="img/${k}_call.webp" alt=""><b>${BUD[k].name}</b></a>`).join('')}</div>
+   <small class="tsub">Talk face to face, like a real video call!</small>
+   <a class="tbtn" href="#call/${pick(Object.keys(BUD))}">📞 CALL</a></div>
+  <a class="tile t3" href="#talk"><span class="num">3</span><span class="ttl">🎮 Speaking games</span>
+   <span class="ticons"><i>🎈</i><i>🏋️</i><i>🕵️</i><i>🤔</i></span>
+   <small class="tsub">Balloon race, speaking gym, 20 questions and more!</small>
+   <span class="tbtn">🎮 PLAY</span></a>
+ </div>
+ <section class="strip"><div class="lvbox"><b>Level ${L.lv} · ${lvName(L.lv)}</b><div class="bar"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div><small>${L.into} / ${L.need} XP to the next level</small></div>
+  <a class="sbtn sb1" href="#map">🗺️ My map<small>${done} / ${ms.length} stops</small></a><a class="sbtn sb2" href="#album">📒 My album<small>${albumCount()} / ${ALLW.length}</small></a><a class="sbtn sb3" href="#me">🏆 My trophies<small>${S.badges.length} / ${BADGES.length}</small></a></section>
+ </div>`}
 
 /* ---------- Adventure map ---------- */
 function renderMap(){const ws=worldsOn(),w=curWorld(),ms=w.missions,nx=nextIdx(ms),done=ms.filter(m=>S.done[m.id]).length;
@@ -73,14 +77,15 @@ function renderWin(m,n,xp,said,nb,stk=[]){const f=findMission(m.id),ms=f.w.missi
 
 /* ---------- Me: progress & collection ---------- */
 function renderMe(){const L=levelOf(S.xp),done=Object.keys(S.done).length,tot=WORLDS.reduce((a,w)=>a+w.missions.length,0);
- const got=[...VIMG].filter(w=>S.weakSeen&&false);
- app.innerHTML=`<div class="frame page"><div class="hdr">${pav(S,'pav lg')}<h1 style="font-size:36px;margin-right:auto">${esc(S.name)}<small class="wsub">Level ${L.lv} · ${lvName(L.lv)}</small></h1><img src="img/ic_trophy.webp" alt="" style="width:54px"></div>
- <div class="card" style="padding:16px 18px;margin-top:6px"><div style="display:flex;justify-content:space-between;font-weight:900"><span>Next level</span><span>${L.into} / ${L.need} XP</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div></div>
- <div class="tiles sec">${[['Minutes talking',Math.floor(S.sec/60),'#2b6ff2','mic'],['Stops completed',done+' / '+tot,'#ff6b5b','trophy'],['Times you answered',S.turns,'#2fc38b','bubble'],['Days practised',S.days.length,'#8b6cf0','medal']].map(([l,v,c,i])=>`<div class="card tile"><div style="display:flex;justify-content:space-between;align-items:center"><span class="n" style="color:${c}">${v}</span>${ic(i)}</div><b>${l}</b></div>`).join('')}</div>
- <a class="card albumlink sec" href="#album"><span>📒</span><div><b>My sticker album</b><small>${albumCount()} / ${ALLW.length} stickers · ${ALBUM.filter(p=>p.w.every(w=>(S.stickers||{})[w])).length} golden pages</small></div>${ARROW}</a>
- <div class="sec"><h2>Achievements</h2><div class="badges">${BADGES.map(b=>`<div class="card bdg ${S.badges.includes(b[0])?'':'off'}"><img src="img/ic_medal.webp" alt="">${b[1]}<span class="note">${b[2]}</span></div>`).join('')}</div></div>
- <div class="sec"><h2>My phrase book</h2>${S.words.length?`<div class="words" style="justify-content:flex-start">${S.words.map(w=>`<button data-w="${esc(w)}">${ic('speaker')}${esc(w)}</button>`).join('')}</div>`:'<p style="font-weight:800;color:var(--soft)">Finish a mission to collect your first expressions!</p>'}</div>
- <div class="sec" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn g" id="sw">👥 Switch player</button><button class="btn g" id="av">🎨 Change my avatar</button><button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="tch" style="margin-left:auto">👩‍🏫 Teacher</button></div></div>`;
+ const BI={first:['💬','#2b6ff2'],mission:['🚩','#ff6b5b'],perfect:['🌟','#ffb020'],ten:['🎙️','#2fc38b'],thirty:['🎤','#8b6cf0'],turns:['🦁','#ff8a3d'],friends:['🤝','#e85d9e'],stick20:['📒','#14b8a6'],gold:['🏆','#f5a524'],world:['🌍','#2b6ff2']};
+ app.innerHTML=`<div class="mepage">
+ <section class="mehead"><button class="bigav" id="av" aria-label="Change my avatar">${pav(S,'pav xl')}<i>✏️</i></button>
+  <div class="mi"><h1>${esc(S.name)}</h1><span class="lvtag">Level ${L.lv} · ${lvName(L.lv)}</span><div class="bar w"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div><small>${L.into} / ${L.need} XP to level ${L.lv+1}</small></div></section>
+ <div class="ctiles">${[['🎙️','Minutes talking',Math.floor(S.sec/60),'c1'],['🚩','Stops completed',done+' / '+tot,'c2'],['💬','Times you answered',S.turns,'c3'],['📅','Days practised',S.days.length,'c4']].map(([i,l,v,c])=>`<div class="ctile ${c}"><span>${i}</span><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+ <a class="albumlink" href="#album"><span>📒</span><div><b>My sticker album</b><small>${albumCount()} / ${ALLW.length} stickers · ${ALBUM.filter(p=>p.w.every(w=>(S.stickers||{})[w])).length} golden pages</small></div><em>Open ${ARROW}</em></a>
+ <section class="trophies"><h2>🏆 My trophies <small>${S.badges.length} / ${BADGES.length}</small></h2><div class="tgrid2">${BADGES.map(b=>{const[i,c]=BI[b[0]]||['🏅','#2b6ff2'];const got=S.badges.includes(b[0]);return `<div class="tro ${got?'got':''}" style="--c:${c}"><span>${got?i:'🔒'}</span><b>${b[1]}</b><small>${b[2]}</small></div>`}).join('')}</div></section>
+ <section class="phrases"><h2>📖 My phrase book</h2>${S.words.length?`<div class="words" style="justify-content:flex-start">${S.words.map(w=>`<button data-w="${esc(w)}">${ic('speaker')}${esc(w)}</button>`).join('')}</div>`:'<p style="font-weight:800;color:var(--soft)">Finish a mission to collect your first expressions!</p>'}</section>
+ <div class="mebtns"><button class="btn g" id="sw">👥 Switch player</button><button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="tch">👩‍🏫 Teacher</button></div></div>`;
  for(const b of app.querySelectorAll('[data-w]'))b.onclick=()=>speak(b.dataset.w.replace(/…/g,' '),'arthur');
  document.getElementById('sw').onclick=()=>{location.hash='players'};
  document.getElementById('av').onclick=()=>pickAvatar(S.name,av=>{S.av=av;save();hdr();renderMe()});
@@ -102,7 +107,7 @@ function renderPlayers(){const ps=Object.entries(DB.profiles);
  for(const b of app.querySelectorAll('[data-p]'))b.onclick=()=>{useProfile(b.dataset.p);hdr();location.hash='home'};
  for(const b of app.querySelectorAll('[data-new]'))b.onclick=askName;
  document.getElementById('havecode').onclick=()=>modal(`<h2>I have a code</h2><textarea class="code" id="cin" placeholder="Paste your code here"></textarea><div style="display:flex;gap:10px;justify-content:center"><button class="btn b" data-y>Load</button><button class="btn g" data-x>Cancel</button></div>`,(m,close)=>{m.querySelector('[data-x]').onclick=close;m.querySelector('[data-y]').onclick=()=>{try{const p=unpackP(m.querySelector('#cin').value);const id='p'+Date.now();DB.profiles[id]=p;useProfile(id);close();hdr();location.hash='home'}catch(e){toast('That code doesn\'t work. Check it and try again.')}}})}
-function pickAvatar(name,done){modal(`<h2>Choose your avatar</h2><div class="avgrid">${AVS.map((a,i)=>`<button data-a="${i}" style="background:${AVC[i]}">${a}</button>`).join('')}</div>`,(m,close)=>{for(const b of m.querySelectorAll('[data-a]'))b.onclick=()=>{close();done(+b.dataset.a)}})}
+function pickAvatar(name,done){modal(`<h2>Choose your avatar</h2><div class="avgrid">${Array.from({length:NAV},(_,i)=>`<button data-a="${i}"><img src="img/av_${i}.webp" alt="Avatar ${i+1}"></button>`).join('')}</div>`,(m,close)=>{for(const b of m.querySelectorAll('[data-a]'))b.onclick=()=>{close();done(+b.dataset.a)}})}
 function askName(){modal(`${full('arthur','idle')}<h2>Hi! I'm Arthur.</h2><p style="margin:0;font-weight:800">What's your first name?</p><form id="nf" style="display:grid;gap:12px;width:100%"><input id="nin" maxlength="20" aria-label="Your first name" autocomplete="off"><button class="btn">Next ${ARROW}</button></form><p class="note" style="margin:0">Only your first name. It stays on this device.</p>`,(m,close)=>{const i=m.querySelector('#nin');i.focus();m.querySelector('#nf').onsubmit=e=>{e.preventDefault();const v=i.value.trim().slice(0,20);if(!v)return;close();pickAvatar(v,av=>{newProfile(cap(v),av);hdr();firstHello()})}})}
 function firstHello(){app.innerHTML=`<section class="frame page welcome"><div class="wl">${full('arthur','talk')}</div><div class="wr"><h1>Nice to meet you, ${esc(S.name)}!</h1>
  <div class="card micinfo"><b>🎙️ Your browser will ask to use the microphone. Tap <u>Allow</u>!</b><span>El navegador et demanarà permís per fer servir el micròfon. Toca <u>Permetre</u>.</span></div>

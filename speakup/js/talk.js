@@ -9,7 +9,9 @@ function lips(who,on){clearInterval(lipT);
  if(!on)return;lipWho=who;const imgs=[...document.querySelectorAll(`img[data-lip="${who}"]`)];if(!imgs.length)return;
  for(const el of imgs)el.closest('.lipbox')?.classList.add('speaking');
  const seq=[2,1,0,2,2,1,0,1,2,0,2,1];let n=Math.floor(Math.random()*seq.length);
- lipT=setInterval(()=>{n=(n+1+(Math.random()<.3?1:0))%seq.length;for(const el of imgs)el.src=LIPF(who)[seq[n]]},115)}
+ lipT=setInterval(()=>{n=(n+1+(Math.random()<.3?1:0))%seq.length;for(const el of imgs){const fr=el.dataset.frames?el.dataset.frames.split(','):LIPF(who);el.src=fr[seq[n]]}},115)}
+setInterval(()=>{for(const el of document.querySelectorAll('img[data-blink]')){if(el.closest('.speaking'))continue;const r=el.src;el.src=el.dataset.blink;setTimeout(()=>{if(!el.closest('.speaking'))el.src=el.dataset.rest},150)}},3800);
+const CALLF=k=>[`img/${k}_call.webp`,`img/${k}_c1.webp`,`img/${k}_c2.webp`];for(const k of Object.keys(BUD))for(const s of CALLF(k).concat(`img/${k}_cb.webp`)){const i=new Image();i.src=s}
 const lipImg=(k,rest,cls='fullav')=>`<img class="${cls}" data-lip="${k}" data-rest="${rest||IMG[k].idle}" src="${rest||IMG[k].idle}" alt="${BUD[k].name}">`;
 
 /* ---------- Word-by-word colour feedback (green = said, orange = try again) ---------- */
@@ -21,7 +23,7 @@ function colorLine(line,ns){const words=line.split(/\s+/);const toks=new Set(ns.
 function renderTalk(){const a2=curWorld().id=='w3';
  app.innerHTML=`<div class="frame page talkhub"><div class="hdr"><span class="abig">🎙️</span><h1 style="margin-right:auto">Let's talk!<small class="wsub">Choose how you want to practise speaking today</small></h1></div>
  <h2 class="sec">📞 Video call a friend</h2>
- <div class="callers">${Object.keys(BUD).map(k=>`<a class="caller" href="#call/${k}"><span class="lipbox">${avatar(k)}</span><b>${BUD[k].name}</b><small>${BUD[k].topic}</small><i>📞 Call</i></a>`).join('')}</div>
+ <div class="callers">${Object.keys(BUD).map(k=>`<a class="caller" href="#call/${k}"><span class="lipbox"><img src="img/${k}_call.webp" alt=""></span><b>${BUD[k].name}</b><small>${BUD[k].topic}</small><i>📞 Call</i></a>`).join('')}</div>
  <h2 class="sec">🎮 Speaking games</h2>
  <div class="games">
   <a class="gcard" href="#gym" style="--c:#2fc38b"><span>🏋️</span><b>Speaking gym</b><small>Quick workout: say phrases and words. Every word is coloured green when you say it well.</small></a>
@@ -57,20 +59,21 @@ const CALLQ={
 let ccOn=true,callTimer=null;
 function startCall(k){const lv=curWorld().id=='w3'?'a2':'a1';const qs=lv=='a2'?CALLQ[k]:Q[k];
  T={mission:null,call:1,bud:k,qs:shuffle(qs).slice(0,5),qi:0,n:0,last:'',spoke:0,turns:0,t0:Date.now()};
- app.innerHTML=`<div class="callscr"><div class="ctop"><span class="live">● LIVE</span><b>${BUD[k].name}</b><span id="ctime">0:00</span></div>
- <div class="cface lipbox" id="cface">${lipImg(k,`img/${k}_m0.webp`,'cimg')}</div>
- <div class="cself">${pav(S,'pav lg')}<span>${esc(S.name)}</span></div>
- <div class="ccap" id="ccap" ${ccOn?'':'hidden'}></div>
+ app.innerHTML=`<div class="callscr">
+ <div class="cvideo lipbox" id="cface"><img class="cimg" data-lip="${k}" data-frames="${CALLF(k).join(',')}" data-rest="img/${k}_call.webp" data-blink="img/${k}_cb.webp" src="img/${k}_call.webp" alt="${BUD[k].name}">
+  <div class="ctop"><span class="live">● LIVE</span><b>${BUD[k].name}</b><span id="ctime">0:00</span></div>
+  <div class="cself">${pav(S,'pav')}<span>${esc(S.name)}</span></div>
+  <div class="ccap" id="ccap" ${ccOn?'':'hidden'}></div></div>
  <div class="chips" id="chips"></div>
- <div class="cbar"><button id="cc" class="cbtn ${ccOn?'on':''}" aria-label="Captions">CC</button><button id="hint" class="cbtn" aria-label="Help">💡</button>
+ <div class="cbar"><button id="cc" class="cbtn ${ccOn?'on':''}" aria-label="Captions"><b>CC</b><small>Captions</small></button><button id="hint" class="cbtn" aria-label="Help"><b>💡</b><small>Help</small></button>
   <div class="micwrap">${RAYS}<button class="mic" id="mic" data-s="ready" aria-label="Tap to speak">${MIC}<span class="lab" id="mst">Tap to speak</span></button></div>
-  <button id="kb" class="cbtn" aria-label="Type">⌨️</button><button id="end" class="cbtn red" aria-label="Hang up">📞</button></div>
- <form class="type" id="typeF" hidden><input id="typeIn" autocomplete="off" placeholder="Type your answer…" aria-label="Type your answer"><button class="btn b">Send</button></form>
+  <button id="again" class="cbtn" aria-label="Listen again"><b>🔊</b><small>Again</small></button><button id="end" class="cbtn red" aria-label="Hang up"><b>📞</b><small>Hang up</small></button></div>
+ <form class="type" id="typeF"><input id="typeIn" autocomplete="off" placeholder="Type your answer…" aria-label="Type your answer"><button class="btn b">Send</button></form>
  <div id="log" hidden></div><div class="note" id="mhint"></div></div>`;
  document.body.classList.add('playing');
  document.getElementById('mic').onclick=startListen;
  document.getElementById('cc').onclick=e=>{ccOn=!ccOn;e.currentTarget.classList.toggle('on',ccOn);document.getElementById('ccap').hidden=!ccOn};
- document.getElementById('kb').onclick=()=>{const f=document.getElementById('typeF');f.hidden=!f.hidden;if(!f.hidden)document.getElementById('typeIn').focus()};
+ document.getElementById('again').onclick=()=>{if(T&&T.last)speak(T.last,T.bud)};
  document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const i=document.getElementById('typeIn');const v=i.value.trim();if(!v||micState=='speaking')return;i.value='';userSaid([v],'type')};
  document.getElementById('hint').onclick=()=>{const q=T.qs[T.qi];if(q){chips([q.h]);caption(q.h,'hint')}};
  document.getElementById('end').onclick=()=>endCall(true);
