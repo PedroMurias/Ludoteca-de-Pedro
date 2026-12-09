@@ -1,0 +1,43 @@
+
+/* Cards board + mini-games */
+.talk .log{max-height:38vh;min-height:200px}.mic{width:124px;height:124px}.mic svg{width:48px;height:48px}.mic .lab{font-size:15px;bottom:8px}
+.board{background:rgba(255,255,255,.88);border:2px solid #e2ecfb;border-radius:22px;padding:10px 12px 12px;margin:0 6px 8px}
+.board .bt{font-weight:900;font-size:14px;color:var(--soft);text-align:center;margin-bottom:8px}
+.cards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.vc{width:112px;display:grid;justify-items:center;gap:2px;padding:8px 6px 6px;border-radius:18px;background:#fff;border:2.5px solid #e3edfc;box-shadow:0 4px 0 #dbe7fa;font-weight:900;font-size:15px;color:#13254a;transition:transform .15s}
+.vc:hover{transform:translateY(-3px)}.vc img{width:80px;height:80px;object-fit:contain}
+.vc.bigc{width:200px}.vc.bigc img{width:170px;height:170px}
+.vc .sw{display:block;width:64px;height:64px;margin:8px;border-radius:50%;border:3px solid #13254a33;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.vc .sz{background:#8fb4ee;transform:scale(var(--s))}
+.vc .wd{display:grid;place-items:center;height:80px;font-family:"Baloo 2";font-size:22px}
+.vc.hi{border-color:var(--yellow);transform:scale(1.06)}
+.vc.ok{border-color:var(--mint);background:#e9fbf2;box-shadow:0 4px 0 #2fc38b;animation:bounce .5s}
+.vc.no{border-color:var(--coral);animation:shake .4s}
+@keyframes bounce{40%{transform:translateY(-10px) scale(1.06)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.msg.game{align-self:center;background:linear-gradient(180deg,#fff3c4,#ffe38a);color:#5b3b00;border:2px solid #ffc21a;font-family:"Baloo 2";font-size:20px;gap:10px}
+.gtag{display:flex;align-items:center;gap:4px;font-size:13px;font-family:Nunito;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:#a26200}.gtag .ico{width:20px;height:20px}
+.gstars{display:flex;gap:2px}.gstars img{width:30px}.gstars img.off{filter:grayscale(1) opacity(.35)}
+.chatcol{position:relative}
+.burst{position:absolute;left:50%;top:40%;width:0;height:0;pointer-events:none}
+.burst i{position:absolute;width:12px;height:12px;border-radius:3px;background:var(--c);animation:fly .9s ease-out forwards;transform:rotate(var(--a)) translateY(0)}
+@keyframes fly{to{transform:rotate(var(--a)) translateY(-140px) rotate(200deg);opacity:0}}
+@media(max-width:600px){.cards{gap:6px}.vc{width:calc(25% - 6px);min-width:0;font-size:12px;padding:6px 2px}.vc img{width:54px;height:54px}.vc.bigc{width:150px}.vc.bigc img{width:130px;height:130px}}
+/* Map */
+.mapf{padding:12px}
+.map{position:relative;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 3px #fff,0 6px 16px rgba(40,80,180,.15)}
+.mapimg{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;text-decoration:none;z-index:2}
+.pb{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:"Baloo 2";font-weight:800;font-size:28px;background:radial-gradient(circle at 35% 30%,#8cc4ff,#2b6ff2 55%,#1546b8);border:4px solid #fff;box-shadow:0 5px 0 #11348c,0 8px 14px rgba(0,0,0,.25)}
+.pin.done .pb{background:radial-gradient(circle at 35% 30%,#7ff0b8,#2fc38b 55%,#16935f);box-shadow:0 5px 0 #0e6e46,0 8px 14px rgba(0,0,0,.25)}
+.pin.locked .pb{background:radial-gradient(circle at 35% 30%,#e7edf6,#b7c3d6);box-shadow:0 5px 0 #8796ae}
+.pin.cur .pb{width:64px;height:64px;background:radial-gradient(circle at 35% 30%,#ffe680,#ffc21a 55%,#f09a00);color:#5b3b00;box-shadow:0 5px 0 #b86e00,0 0 0 8px rgba(255,194,26,.35);animation:pulse 1.6s infinite}
+.pl{margin-top:6px;background:#fff;border-radius:99px;padding:2px 12px;font-weight:900;font-size:14px;color:#13254a;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.pin.locked .pl{opacity:.75}
+.me2{position:absolute;bottom:calc(100% - 6px);width:54px;height:54px;border-radius:50%;overflow:hidden;border:3px solid #fff;background:#cfe6ff;box-shadow:0 4px 10px rgba(0,0,0,.25);animation:hop 1.4s ease-in-out infinite}
+.me2 img{width:100%;height:100%;object-fit:cover;object-position:top}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.mc.lock .sc img{filter:grayscale(.85) brightness(1.05)}
+.lk{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.35)}
+@media(max-width:700px){.pb{width:34px;height:34px;font-size:18px;border-width:3px}.pin.cur .pb{width:40px;height:40px}.pl{display:none}.pin.cur .pl{display:block;font-size:11px;padding:1px 8px}.me2{width:34px;height:34px}}
+

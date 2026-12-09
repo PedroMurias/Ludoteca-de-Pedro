@@ -1,0 +1,123 @@
+/* ===== SpeakUp! core: utilities, characters, profiles & storage, voice ===== */
+
+/* ---------- Utilities ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const plural=x=>/(fish|sheep|deer|moose)$/.test(x)?x:x=='mouse'?'mice':/(s|sh|ch|x)$/.test(x)?x+'es':x+'s';
+const art=x=>/^[aeiou]/i.test(x)?'An':'A';
+const fill=(t,x)=>t.replace('{X}',cap(x||'')).replace('{x}',x||'').replace('{P}',cap(plural(x||''))).replace('{p}',plural(x||'')).replace('{A}',art(x||''));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[a.length][b.length]}
+const NUMW={0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',8:'eight',9:'nine',10:'ten',11:'eleven',12:'twelve'};
+function norm(t){t=' '+String(t).toLowerCase().replace(/[’‘`]/g,"'").replace(/[^a-z0-9'\- ]+/g,' ').replace(/\s+/g,' ').trim()+' ';
+ t=t.replace(/ (\d{1,2}) /g,(m,n)=>NUMW[n]?' '+NUMW[n]+' ':m);
+ for(const [a,b] of RECOG)t=t.replace(a,b);return t}
+/* typical recognizer slips with children's voices and Catalan/Spanish accents (grows with the pilot) */
+const RECOG=[[/ pissa /g,' pizza '],[/ chocolat /g,' chocolate '],[/ sanwich /g,' sandwich '],[/ sandwitch /g,' sandwich '],[/ i would like /g," i'd like "],[/ i am /g," i'm "],[/ it is /g," it's "],[/ do not /g," don't "],[/ can not /g,' cannot '],[/ cannot /g," can't "],[/ have not /g," haven't "],[/ i have /g," i've "],[/ i will /g," i'll "],[/ what is /g," what's "],[/ is not /g," isn't "],[/ did not /g," didn't "],[/ are not /g," aren't "],[/ was not /g," wasn't "],[/ will not /g," won't "]];
+const CATW=/\b(vull|vaig|quiero|gràcies|gracies|gracias|si us plau|por favor|no sé|no se|hola|adeu|adéu|perquè|porque|també|tambien|també)\b/;
+
+/* ---------- Characters & images ---------- */
+const BUD={
+ arthur:{name:'Arthur',pitch:1.05,topic:'Everything!'},
+ emma:{name:'Emma',pitch:1.25,topic:'Friends & school'},
+ ben:{name:'Ben',pitch:.95,topic:'Shops & food'},
+ lily:{name:'Lily',pitch:1.35,topic:'Nature & stories'}};
+const IMG={};for(const k in BUD)IMG[k]={idle:`img/${k}_idle.webp`,talk:`img/${k}_talk.webp`,win:`img/${k}_win.webp`,think:`img/${k}_think.webp`,head:`img/${k}_head.webp`};
+const avatar=k=>`<img src="${IMG[k].head}" alt="${BUD[k].name}">`;
+const full=(k,pose)=>`<img class="fullav" src="${IMG[k][pose]||IMG[k].idle}" alt="${BUD[k].name}">`;
+const SVGI=['coffee','rocket','bulb','speaker','turtle','house','cart','plane','leaf','people','palette'];
+const ic=(n,cls='ico')=>`<img class="${cls}" src="img/ic_${n}.${SVGI.includes(n)?'svg':'webp'}" alt="">`;
+const scene=id=>`<img class="scimg" src="img/scene_${id}.webp" alt="" loading="lazy">`;
+const CATICON={'Everyday Life':'house','Food & Shopping':'cart','Travel':'plane','Nature':'leaf','Social English':'people','Creative English':'palette'};
+const MICON={cafe:'coffee',shop:'cart',zoo:'leaf',school:'house',friend:'people',airport:'plane',island:'palette'};
+const micon=m=>MICON[m.id]||CATICON[m.cat]||'rocket';
+const AVS=['🦊','🐼','🐯','🐸','🐵','🦁','🐨','🐙','🦄','🐧','🐶','🐱','🐻','🦉','🐢','🐬'];
+const AVC=['#ffd9a8','#e3f0ff','#ffe7a3','#d6f5d6','#f3e0c8','#ffe2b8','#e6e9ef','#ffd6e0','#efe1ff','#d9f2ff','#f4e6d6','#fff0c2','#f0dccb','#e8e0d4','#d7f3e3','#d4ecff'];
+const pav=(p,cls='pav')=>`<span class="${cls}" style="background:${AVC[p.av%AVC.length]}">${AVS[p.av%AVS.length]}</span>`;
+
+/* ---------- Store: several players per device ---------- */
+const KEY='speakup.v2',OLDKEY='speakup.v1';
+const blankP=(name,av)=>({name,av:av||0,created:today(),stars:0,xp:0,sec:0,done:{},words:[],days:[],turns:0,badges:[],world:null,weak:{},prog:null});
+let DB={version:2,profiles:{},current:null,settings:{pin:'',worlds:['w3','w1'],catalan:true,all:false,unlocked:{},slow:false}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.version==2)DB=Object.assign(DB,o,{settings:Object.assign(DB.settings,o.settings||{})});
+ else{const v1=JSON.parse(localStorage.getItem(OLDKEY)||'null');if(v1&&v1.name){const id='p'+Date.now();DB.profiles[id]=Object.assign(blankP(v1.name,0),v1,{world:'w1'});delete DB.profiles[id].all;DB.current=id}}}catch(e){}
+let S=DB.current&&DB.profiles[DB.current]||null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+function newProfile(name,av){const id='p'+Date.now()+Math.floor(Math.random()*99);DB.profiles[id]=blankP(name,av);DB.profiles[id].world=DB.settings.worlds[0]||'w3';DB.current=id;S=DB.profiles[id];save();return id}
+function useProfile(id){DB.current=id;S=DB.profiles[id];save()}
+const ST=()=>DB.settings;
+
+/* ---------- Worlds & unlocking ---------- */
+const worldsOn=()=>DB.settings.worlds.map(id=>WORLDS.find(w=>w.id==id)).filter(Boolean);
+const curWorld=()=>{const on=worldsOn();return on.find(w=>w.id==(S&&S.world))||on[0]||WORLDS[0]};
+const W=()=>curWorld().missions;
+const findMission=id=>{for(const w of WORLDS){const m=w.missions.find(x=>x.id==id);if(m)return{m,w}}return null};
+const unlocked=(i,ms=W())=>DB.settings.all||i==0||!!S.done[ms[i-1].id]||!!DB.settings.unlocked[ms[i].id];
+const nextIdx=(ms=W())=>{const i=ms.findIndex((m,k)=>unlocked(k,ms)&&!S.done[m.id]);return i<0?0:i};
+
+/* ---------- Progress maths (see design doc, ch. 23) ---------- */
+function levelOf(xp){let lv=1,need=50,base=0,step=50;while(xp>=base+need){base+=need;lv++;need=lv==2?70:need+30}return{lv,into:xp-base,need}}
+const LVNAMES=['Explorer','Traveller','Adventurer','Navigator','Captain','Pathfinder','Globetrotter','Legend'];
+const lvName=lv=>LVNAMES[Math.min(LVNAMES.length-1,lv-1)];
+const BADGES=[
+ ['first','First words','Say your first sentence',()=>S.turns>=1],
+ ['mission','First mission','Complete a mission',()=>Object.keys(S.done).length>=1],
+ ['perfect','Perfect stop','Get 3 stars in a mission',()=>Object.values(S.done).some(n=>n>=3)],
+ ['ten','Chatterbox','Talk for 10 minutes',()=>S.sec>=600],
+ ['thirty','Super speaker','Talk for 30 minutes',()=>S.sec>=1800],
+ ['turns','Brave speaker','Answer 50 times',()=>S.turns>=50],
+ ['friends','Friend of everyone','Chat with all four friends',()=>(S.chatted||[]).length>=4],
+ ['world','World explorer','Finish a whole world',()=>WORLDS.some(w=>w.missions.every(m=>S.done[m.id]))]];
+function addWords(a){for(const w of a)if(w&&!S.words.includes(w))S.words.push(w)}
+function reward(stars,xp){S.stars+=stars;S.xp+=xp;if(!S.days.includes(today()))S.days.push(today());const nb=[];for(const b of BADGES)if(!S.badges.includes(b[0])&&b[3]()){S.badges.push(b[0]);nb.push(b)}save();hdr();return nb}
+
+/* ---------- Icons ---------- */
+const STARI=`<img src="img/ic_star.webp" alt="">`;
+const SPK=`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>`;
+const MIC=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>`;
+const ARROW=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`;
+const RAYS=`<svg class="rays" viewBox="0 0 220 220" aria-hidden="true"><g stroke="#ffc21a" stroke-width="7" stroke-linecap="round"><path d="M22 70l-16-8"/><path d="M14 110H-2"/><path d="M22 150l-16 8"/><path d="M198 70l16-8"/><path d="M206 110h16"/><path d="M198 150l16 8"/></g></svg>`;
+const USR=`<span class="usr"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg></span>`;
+const LOCKI=`<svg width="34" height="34" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="#ffc21a" stroke="#13254a" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#13254a" stroke-width="2.2"/></svg>`;
+const starsRow=n=>Array.from({length:3},(_,i)=>`<img src="img/ic_star.webp" alt="" class="${i<n?'':'off'}">`).join('');
+
+/* ---------- Voice: speaking ---------- */
+const synth=window.speechSynthesis;let slow=false,voice=null;
+function pickVoice(){if(!synth)return;const v=synth.getVoices();const gb=v.filter(x=>/en[-_]GB/i.test(x.lang));
+ voice=gb.find(x=>/natural|online/i.test(x.name))||gb.find(x=>/google/i.test(x.name))||gb.find(x=>/female|libby|sonia|serena|hazel|kate/i.test(x.name))||gb[0]||v.find(x=>/^en/i.test(x.lang))||null}
+if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
+let micState='ready';
+function speak(text,who){return new Promise(res=>{if(!synth){res();return}
+ try{synth.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[“”"]/g,'').replace(/…/g,'...'));u.lang='en-GB';u.rate=(slow||DB.settings.slow)?.72:.92;u.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)u.voice=voice;
+ let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
+
+/* ---------- Voice: listening ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dict=null,rec=null,srBroken=false,dictBuf='',listenStart=0,silenceT=null;
+if(window.claude&&window.claude.use){window.claude.use('dictation').then(d=>{if(!d)return;dict=d;
+ d.onPartial(({text})=>interim(dictBuf+' '+text));d.onFinal(({text})=>{dictBuf+=' '+text;interim(dictBuf)});
+ d.onState(({state})=>{if(state=='idle'&&micState=='listening')heard([dictBuf.trim()])});updMicHint()}).catch(()=>{})}
+function canMic(){return !!dict||(!!SR&&!srBroken)}
+function startListen(){if(micState=='speaking'&&synth){synth.cancel();setMic('ready')}
+ if(micState=='listening'){stopListen();return}
+ if(micState!='ready')return;
+ if(dict){dictBuf='';setMic('listening');listenStart=Date.now();dict.start().catch(e=>{setMic('ready');if(e&&/not_granted/.test(e.message||e))dict=null;noMic()});return}
+ if(!SR||srBroken){noMic();return}
+ if(!navigator.onLine){toast('No internet: type your answer instead.');noMic(true);return}
+ try{rec=new SR();rec.lang='en-GB';rec.interimResults=true;rec.maxAlternatives=4;rec.continuous=false;let alts=[];
+  rec.onresult=e=>{clearTimeout(silenceT);const r=e.results[e.results.length-1];if(r.isFinal){alts=[...r].map(a=>a.transcript)}else interim(r[0].transcript)};
+  rec.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){srBroken=true;noMic()}};
+  rec.onend=()=>{clearTimeout(silenceT);if(micState=='listening')heard(alts)};
+  rec.start();listenStart=Date.now();setMic('listening');
+  silenceT=setTimeout(()=>{if(micState=='listening'){try{rec.stop()}catch(e){}}},7000)}catch(e){srBroken=true;noMic()}}
+function stopListen(){if(dict&&micState=='listening'){dict.stop().catch(()=>{})}else if(rec){try{rec.stop()}catch(e){}}}
+function heard(alts){S.sec+=Math.min(30,Math.round((Date.now()-listenStart)/1000));const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
+ if(!a.length){setMic('ready');botSay("Sorry, I didn't hear you. Tap the microphone and try again!");return}
+ setMic('processing');const w=document.getElementById('whoAv');if(w&&T)w.innerHTML=full(T.bud,'think');setTimeout(()=>userSaid(a,'voice'),500)}
+function noMic(quiet){setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
+
+/* ---------- Small UI helpers ---------- */
+function toast(t){const d=document.createElement('div');d.className='card toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function modal(html,bind){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card">${html}</div>`;document.body.appendChild(m);bind(m,()=>m.remove())}
