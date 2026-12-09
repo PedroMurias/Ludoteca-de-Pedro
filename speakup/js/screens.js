@@ -27,9 +27,9 @@ function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=level
   <div class="tile t3"><span class="num">3</span><span class="ttl">🎮 Speaking games</span>
    <div class="glist">
     <a class="gi g1" href="#balloon"><span class="gim">${BALLOON}</span><span><b>Balloon race</b><small>Say words, fly!</small></span></a>
-    <a class="gi g2" href="#guess"><span class="gim"><img src="img/lily_think.webp" alt=""></span><span><b>20 questions</b><small>Guess the animal</small></span></a>
-    <a class="gi g3" href="#gym"><span class="gim"><img src="img/arthur_win.webp" alt=""></span><span><b>Speaking gym</b><small>Say it perfectly</small></span></a>
-    <a class="gi g4" href="#wyr"><span class="gim"><img src="img/emma_think.webp" alt=""></span><span><b>Would you rather?</b><small>Choose and say why</small></span></a>
+    <a class="gi g2" href="#guess"><span class="gim"><img src="img/lily_call.webp" alt=""></span><span><b>20 questions</b><small>Guess the animal</small></span></a>
+    <a class="gi g3" href="#gym"><span class="gim"><img src="img/arthur_call.webp" alt=""></span><span><b>Speaking gym</b><small>Say it perfectly</small></span></a>
+    <a class="gi g4" href="#wyr"><span class="gim"><img src="img/emma_call.webp" alt=""></span><span><b>Would you rather?</b><small>Choose and say why</small></span></a>
    </div>
    <a class="tbtn" href="#talk">🎮 ALL GAMES</a></div>
  </div>

@@ -24,6 +24,7 @@ window.SLOT={
  nature:L('beach,mountains,mountain,forest,river,lake,city,countryside,jungle,desert,sea,park,snow')
 };
 SLOT.food2=SLOT.foods.concat(SLOT.drinks);
+SLOT.shops='toy shop,bakery,supermarket,bookshop,book shop,sweet shop,clothes shop,shoe shop,sports shop,butcher,greengrocer,market,pet shop,game shop,games shop,ice cream shop,pharmacy,shopping centre,mall,toyshop,candy shop,flower shop,music shop,computer shop,phone shop,cake shop'.split(',');
 
 /* ---------- Free chat topics ---------- */
 window.Q={
@@ -48,7 +49,7 @@ window.Q={
   {q:"Do you like sweet or salty food?",re:/\b(sweet|salty|both)\b/,ok:"Me too, sometimes!",me:"I like sweet things, like cake.",h:"I like… food."},
   {q:"Can you cook?",re:/\b(yes|no|a little|can|can't|cannot)\b/,ok:"Cooking is so much fun!",me:"Yes! I can make pancakes.",h:"Yes, I can make… / No, I can't."},
   {q:"What do you buy at the supermarket?",s:'food2',ok:"{X}! Good idea.",me:"I buy bread and apples.",h:"I buy…"},
-  {q:"What's your favourite shop?",any:1,ok:"Nice! I like toy shops.",me:"I love the bakery.",h:"My favourite shop is…"}],
+  {q:"What's your favourite shop?",s:'shops',ok:"The {x}? Nice! I love the bakery.",me:"I love the bakery.",h:"My favourite shop is the…"}],
  lily:[
   {q:"Do you like the beach or the mountains?",s:'nature',ok:"The {x}! Beautiful.",me:"I love the mountains.",h:"I like the…"},
   {q:"What's your favourite season?",s:'seasons',ok:"{X} is wonderful!",me:"Spring, because of the flowers.",h:"My favourite season is…"},

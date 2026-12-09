@@ -55,6 +55,14 @@ function botSay(t,who){if(!T)return Promise.resolve();who=who||T.bud;T.last=t;T.
 function chips(list,cost=COST.chip){const c=document.getElementById('chips');if(!c)return;c.innerHTML=list.map(x=>`<button>${esc(x)}</button>`).join('');
  for(const b of c.children)b.onclick=()=>{const v=b.textContent;c.innerHTML='';listenStart=Date.now();if(T&&T.mission)T.help+=cost;userSaid([v],'chip')}}
 
+/* ---------- Being kind & staying on topic ---------- */
+const RUDE=/\b(fuck\w*|shit\w*|bitch\w*|ass ?hole|stupid|idiot\w*|dumb|shut up|hate you|ugly|loser|bastard|damn|crap|sucks?|puta|puto|mierda|joder|gilipollas|imbecil|cabron|polla|tonto|tonta|estupid\w*|merda|collons|capullo|subnormal|retrasad\w*|kill you|caca|culo|pedo)\b/;
+function rudeReply(){S.rude=(S.rude||0)+1;save();T.rude=(T.rude||0)+1;
+ const again=T.call?T.qs[T.qi]&&T.qs[T.qi].q:T.mission?T.mission.steps[T.i]&&T.mission.steps[T.i].b:T.q?T.q.q:'';
+ return botSay(T.rude>1?"Please, use kind words. If you don't want to talk now, you can hang up. 🙂":"Hey! That's not a kind word. 🙁 In SpeakUp! we always speak nicely.").then(()=>{if(T&&again&&T.rude<2)botSay("Let's try again: "+again)})}
+const OTHER=['foods','drinks','animals','shopitems','places','hobbies','nature','jobs','gadgets','colours','subjects','schoolthings','family','weather','shops'];
+function offTopic(q,ns){const t=ns[0];for(const c of OTHER){if(c==q.s||(q.s=='food2'&&(c=='foods'||c=='drinks')))continue;const w=findSlot(c,t);if(w&&!(q.s&&findSlot(q.s,t)))return `${cap(vlabel(w))}? Hmm, that doesn't answer my question! 😄`}
+ return pick(["Hmm, I'm not sure that answers my question.","Sorry? I don't understand.","Hmm, that doesn't answer my question."])}
 /* ---------- Evaluating an answer ---------- */
 function findSlot(slot,t){const L=SLOT[slot]||[];for(const w of L){if(t.includes(' '+w+' ')||t.includes(' '+plural(w)+' '))return w}
  /* fuzzy: one typo in words of 5+ letters */
@@ -117,6 +125,7 @@ function userSaid(alts,how){if(!T)return;if(T.first){setMic('ready');firstSaid(a
  const shown=alts[0];const d=add('you','<span></span>'+USR);if(d)d.querySelector('span').textContent=shown;S.turns++;chips([]);
  if(how=='voice')T.spoke++;T.turns++;
  const ns=alts.map(norm);if(!S.days.includes(today()))S.days.push(today());save();setMic('ready');
+ if(RUDE.test(ns.join(' '))){if(T.call)caption(shown,'you');rudeReply();return}
  if(how!='chip'){const got=collect(ns);if(T.mission)T.stk=(T.stk||[]).concat(got)}
  if(T.call)caption(shown,'you');
  if(modeSaid(ns))return;
@@ -179,8 +188,10 @@ function openChat(k){T={mission:null,bud:k,qi:0,order:Q[k].map((_,i)=>i).sort(()
  botSay(GREET[k].replace('{n}',S.name||'friend')+' '+T.q.q)}
 function chatTurn(ns){const q=T.q;const t=ns[0];let hit=null;for(const x of ns){hit=test(q,x);if(hit)break}
  const asksBack=/\b(what about you|and you|how about you)\b/.test(t)||/\b(you|your)\b.*\?/.test(t);
- const rc=recast(t.trim());if(rc)addWords(rc.learn);
- let r=(rc?rc.say+' ':'')+(hit?fill(q.ok,hit.x):pick(FALL));if(asksBack)r+=' '+q.me;
+ if(!hit&&!asksBack){if(!T.retry){T.retry=1;chips([q.h]);botSay(offTopic(q,ns)+' '+q.q);return}
+  T.retry=0;T.qi=(T.qi+1)%T.order.length;const prev=q;T.q=Q[T.bud][T.order[T.qi]];botSay(`You can say: “${prev.h}” For example: ${prev.me}`).then(()=>{if(!T)return;chatCards();botSay(T.q.q)});return}
+ T.retry=0;const rc=recast(t.trim());if(rc)addWords(rc.learn);
+ let r=(rc?rc.say+' ':'')+(hit?fill(hit.x?q.ok:(q.ok2||q.ok),hit.x):pick(FALL));if(asksBack)r+=' '+q.me;
  T.n++;reward(T.n%4==0?1:0,5);
  if(T.n>=7){if(hit&&hit.x)lightCard(hit.x);botSay(r+` That was a great chat, ${S.name}! See you next time!`).then(()=>{if(T)endTalk()});return}
  T.qi=(T.qi+1)%T.order.length;T.q=Q[T.bud][T.order[T.qi]];if(hit&&hit.x)lightCard(hit.x);botSay(r).then(()=>{if(!T)return;chatCards();botSay(T.q.q)})}

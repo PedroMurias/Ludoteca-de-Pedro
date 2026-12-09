@@ -115,7 +115,14 @@ body.hasmic .type{display:none}
 .gi{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:20px;text-decoration:none;color:#fff;border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.12);transition:transform .15s}
 .gi:hover{transform:translateX(4px)}
 .gi .gim{flex:none;width:62px;height:62px;border-radius:16px;background:rgba(255,255,255,.9);overflow:hidden;display:grid;place-items:center}
-.gi .gim img{width:100%;height:150%;object-fit:cover;object-position:50% 2%;align-self:start}
+.gi .gim img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .gi .gim svg{width:44px;height:56px}
 .gi b{display:block;font-family:"Baloo 2";font-size:21px;line-height:1.1}.gi small{font-weight:800;opacity:.95}
 .g1{background:linear-gradient(120deg,#58a2ff,#2b6ff2)}.g2{background:linear-gradient(120deg,#ffb653,#ff8a1f)}.g3{background:linear-gradient(120deg,#4fdca5,#1fb27a)}.g4{background:linear-gradient(120deg,#ff8fc8,#e85d9e)}
+/* game cards with character pictures */
+.gcard{grid-template-columns:auto;justify-items:start;padding-top:12px}
+.gcard .gimg{position:relative;width:100%;height:128px;border-radius:18px;overflow:hidden;background:var(--c);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,#000 0%)}
+.gcard .gimg img{width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.gcard .gimg em{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:30px;background:#fff;border-radius:14px;width:48px;height:48px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.gcard .gimg svg{height:96px;width:auto}
+.gcard b{color:#13254a}

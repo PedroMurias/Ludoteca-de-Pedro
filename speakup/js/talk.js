@@ -26,11 +26,11 @@ function renderTalk(){const a2=curWorld().id=='w3';
  <div class="callers">${Object.keys(BUD).map(k=>`<a class="caller" href="#call/${k}"><span class="lipbox"><img src="img/${k}_call.webp" alt=""></span><b>${BUD[k].name}</b><small>${BUD[k].topic}</small><i>📞 Call</i></a>`).join('')}</div>
  <h2 class="sec">🎮 Speaking games</h2>
  <div class="games">
-  <a class="gcard" href="#gym" style="--c:#2fc38b"><span>🏋️</span><b>Speaking gym</b><small>Quick workout: say phrases and words. Every word is coloured green when you say it well.</small></a>
-  <a class="gcard" href="#balloon" style="--c:#2b6ff2"><span>🎈</span><b>Balloon race</b><small>Say the words to fly the balloon to the island. Beat your own time!</small></a>
-  <a class="gcard" href="#guess" style="--c:#ff9f1a"><span>🕵️</span><b>20 questions</b><small>Lily thinks of an animal. Ask yes/no questions and guess it!</small></a>
-  <a class="gcard" href="#wyr" style="--c:#8b6cf0"><span>🤔</span><b>Would you rather…?</b><small>Choose and explain why. ${a2?'Great for 6º!':'Use "because"!'}</small></a>
-  <a class="gcard" href="#chat" style="--c:#ff6b5b"><span>💬</span><b>Free chat</b><small>Chat with your favourite friend with picture ideas.</small></a>
+  <a class="gcard" href="#gym" style="--c:#2fc38b"><span class="gimg"><img src="img/arthur_call.webp" alt=""><em>🏋️</em></span><b>Speaking gym</b><small>Quick workout: say phrases and words. Every word is coloured green when you say it well.</small></a>
+  <a class="gcard" href="#balloon" style="--c:#2b6ff2"><span class="gimg">${BALLOON}</span><b>Balloon race</b><small>Say the words to fly the balloon to the island. Beat your own time!</small></a>
+  <a class="gcard" href="#guess" style="--c:#ff9f1a"><span class="gimg"><img src="img/lily_call.webp" alt=""><em>🕵️</em></span><b>20 questions</b><small>Lily thinks of an animal. Ask yes/no questions and guess it!</small></a>
+  <a class="gcard" href="#wyr" style="--c:#8b6cf0"><span class="gimg"><img src="img/emma_call.webp" alt=""><em>🤔</em></span><b>Would you rather…?</b><small>Choose and explain why. ${a2?'Great for 6º!':'Use "because"!'}</small></a>
+  <a class="gcard" href="#chat" style="--c:#ff6b5b"><span class="gimg"><img src="img/ben_call.webp" alt=""><em>💬</em></span><b>Free chat</b><small>Chat with your favourite friend with picture ideas.</small></a>
  </div></div>`}
 
 /* ---------- Video call ---------- */
@@ -83,10 +83,11 @@ function startCall(k){const lv=curWorld().id=='w3'?'a2':'a1';const qs=lv=='a2'?C
  botSay(hi).then(()=>T&&botSay(T.qs[0].q))}
 function caption(t,cls){const c=document.getElementById('ccap');if(c){c.className='ccap '+(cls||'');c.textContent=t}}
 function callTurn(ns){const q=T.qs[T.qi];let hit=null;for(const x of ns){hit=test(q,x);if(hit)break}
+ if(!hit){if(!T.retry){T.retry=1;chips([q.h]);botSay(offTopic(q,ns)+' '+q.q);return}
+  T.retry=0;T.qi++;const end=T.qi>=T.qs.length;botSay(`Let me help you. You can say: “${q.h}” Like me: ${q.me}`).then(()=>{if(!T)return;if(end)botSay(`It was great to talk to you, ${S.name}! Bye!`).then(()=>T&&endCall(false));else botSay(T.qs[T.qi].q)});return}
  const rc=recast(ns[0].trim());if(rc)addWords(rc.learn);
- if(!hit&&!T.retry&&ns[0].trim().split(' ').length<2){T.retry=1;chips([q.h]);botSay("Hmm, tell me a bit more! "+q.q);return}
  T.retry=0;T.n++;reward(T.n%3==0?1:0,6);
- const r=(rc?rc.say+' ':'')+(hit?fill(hit.x?q.ok:(q.ok2||q.ok),hit.x):pick(FALL))+' '+q.me;
+ const r=(rc?rc.say+' ':'')+fill(hit.x?q.ok:(q.ok2||q.ok),hit.x)+' '+q.me;
  T.qi++;if(T.qi>=T.qs.length){botSay(r+` It was great to talk to you, ${S.name}! Bye!`).then(()=>T&&endCall(false));return}
  botSay(r).then(()=>T&&botSay(T.qs[T.qi].q))}
 function endCall(early){clearInterval(callTimer);if(synth)synth.cancel();if(micState=='listening')stopListen();lips(null,false);
