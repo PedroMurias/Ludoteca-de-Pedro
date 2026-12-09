@@ -40,7 +40,7 @@ const pav=(p,cls='pav')=>`<span class="${cls}" style="background:${AVC[p.av%AVC.
 
 /* ---------- Store: several players per device ---------- */
 const KEY='speakup.v2',OLDKEY='speakup.v1';
-const blankP=(name,av)=>({name,av:av||0,created:today(),stars:0,xp:0,sec:0,done:{},words:[],days:[],turns:0,badges:[],world:null,weak:{},prog:null});
+const blankP=(name,av)=>({name,av:av||0,stickers:{},created:today(),stars:0,xp:0,sec:0,done:{},words:[],days:[],turns:0,badges:[],world:null,weak:{},prog:null});
 let DB={version:2,profiles:{},current:null,settings:{pin:'',worlds:['w3','w1'],catalan:true,all:false,unlocked:{},slow:false}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.version==2)DB=Object.assign(DB,o,{settings:Object.assign(DB.settings,o.settings||{})});
  else{const v1=JSON.parse(localStorage.getItem(OLDKEY)||'null');if(v1&&v1.name){const id='p'+Date.now();DB.profiles[id]=Object.assign(blankP(v1.name,0),v1,{world:'w1'});delete DB.profiles[id].all;DB.current=id}}}catch(e){}
@@ -70,6 +70,8 @@ const BADGES=[
  ['thirty','Super speaker','Talk for 30 minutes',()=>S.sec>=1800],
  ['turns','Brave speaker','Answer 50 times',()=>S.turns>=50],
  ['friends','Friend of everyone','Chat with all four friends',()=>(S.chatted||[]).length>=4],
+ ['stick20','Sticker hunter','Collect 20 stickers',()=>albumCount()>=20],
+ ['gold','Golden page','Complete a page of your album',()=>ALBUM.some(p=>p.w.every(w=>(S.stickers||{})[w]))],
  ['world','World explorer','Finish a whole world',()=>WORLDS.some(w=>w.missions.every(m=>S.done[m.id]))]];
 function addWords(a){for(const w of a)if(w&&!S.words.includes(w))S.words.push(w)}
 function reward(stars,xp){S.stars+=stars;S.xp+=xp;if(!S.days.includes(today()))S.days.push(today());const nb=[];for(const b of BADGES)if(!S.badges.includes(b[0])&&b[3]()){S.badges.push(b[0]);nb.push(b)}save();hdr();return nb}

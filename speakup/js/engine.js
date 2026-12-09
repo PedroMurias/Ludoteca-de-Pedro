@@ -113,6 +113,7 @@ function userSaid(alts,how){if(!T)return;if(T.first){setMic('ready');firstSaid(a
  const shown=alts[0];const d=add('you','<span></span>'+USR);if(d)d.querySelector('span').textContent=shown;S.turns++;chips([]);
  if(how=='voice')T.spoke++;T.turns++;
  const ns=alts.map(norm);if(!S.days.includes(today()))S.days.push(today());save();setMic('ready');
+ if(how!='chip'){const got=collect(ns);if(T.mission)T.stk=(T.stk||[]).concat(got)}
  if(T.game)gameSaid(ns);else if(T.mission)missionTurn(ns,shown);else chatTurn(ns)}
 
 /* ---------- Mini-games ---------- */
@@ -163,7 +164,7 @@ function finishMission(){const m=T.mission,n=missionStars(),prev=S.done[m.id]||0
  for(const w of T.said)S.weak[w]=0;
  const xp=prev?(n>prev?(n-prev)*10+10:15):20+10*n;
  const nb=reward(Math.max(0,n-prev)*10+(prev?0:10),xp);
- const said=[...new Set(T.said)];T=null;document.body.classList.remove('playing');renderWin(m,n,xp,said,nb)}
+ const said=[...new Set(T.said)],stk=T.stk||[];T=null;document.body.classList.remove('playing');renderWin(m,n,xp,said,nb,stk)}
 
 /* ---------- Free chat ---------- */
 function openChat(k){T={mission:null,bud:k,qi:0,order:Q[k].map((_,i)=>i).sort(()=>Math.random()-.5),n:0,last:'',spoke:0,turns:0};talkUI();T.q=Q[k][T.order[0]];chatCards();

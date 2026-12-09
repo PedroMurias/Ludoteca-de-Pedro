@@ -25,7 +25,7 @@ function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=level
   <div class="row"><span class="big">Level ${L.lv}</span><img src="img/ic_trophy.webp" alt=""></div><b class="lvn">${lvName(L.lv)}</b>
   <div class="bar" role="progressbar" aria-valuenow="${L.into}" aria-valuemax="${L.need}"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div>
   <b style="color:#2a3f66">${L.into} / ${L.need} XP</b>
-  <a class="btn g" href="#me" style="margin-top:6px">My collection</a></section>
+  <a class="btn g" href="#album" style="margin-top:6px">📒 My sticker album · ${albumCount()}/${ALLW.length}</a></section>
  </div>`;
  document.getElementById('goTalk').onclick=()=>{location.hash='chat'}}
 
@@ -58,13 +58,13 @@ function renderDetail(m,w){const ms=w.missions,mi=ms.indexOf(m),open=unlocked(mi
  if(open)document.getElementById('go').onclick=()=>startMission(m)}
 
 /* ---------- Win ---------- */
-function renderWin(m,n,xp,said,nb){const f=findMission(m.id),ms=f.w.missions,i=ms.indexOf(m),nxt=ms[i+1];const L=levelOf(S.xp);
+function renderWin(m,n,xp,said,nb,stk=[]){const f=findMission(m.id),ms=f.w.missions,i=ms.indexOf(m),nxt=ms[i+1];const L=levelOf(S.xp);
  app.innerHTML=`<section class="frame win"><svg class="conf" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:46},(_,i)=>`<rect x="${(i*53)%400}" y="${(i*37)%200}" width="5" height="11" rx="2.5" fill="${['#ff6b5b','#2b6ff2','#2fc38b','#ffc21a','#8b6cf0'][i%5]}" transform="rotate(${i*29} ${(i*53)%400} ${(i*37)%200})" opacity=".75"/>`).join('')}</svg>
  <div class="hero2">${full(m.bud,'win')}</div>
  <div class="col"><div class="bigstars">${starsRow(n)}</div>
  <h1>AMAZING JOB, ${esc((S.name||'friend').toUpperCase())}!</h1><p class="sub">You completed “${esc(m.title)}”! +${xp} XP · Level ${L.lv}${nxt?` · Next stop unlocked: ${esc(nxt.place||nxt.title)}`:' · You finished the whole world!'}</p>
  ${n<3?`<p class="note" style="margin:0">${n==2?'Tip: use less help and do the final challenge on your own to get 3 stars!':'Play again to win more stars!'}</p>`:''}
- ${said.length?`<div class="card newx"><h3>Words you said:</h3><div class="cards small">${said.map(w=>vcard(w)).join('')}</div></div>`:''}
+ ${stk.length?`<div class="card newx"><h3>New stickers for your album! (${albumCount()} / ${ALLW.length})</h3><div class="cards small">${stk.map(w=>vcard(w)).join('')}</div><a class="seeall" href="#album">Open my album →</a></div>`:said.length?`<div class="card newx"><h3>Words you said:</h3><div class="cards small">${said.map(w=>vcard(w)).join('')}</div></div>`:''}
  <div class="card newx"><h3>New expressions:</h3><div class="words">${ic('bubble')}${m.learn.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>
  ${nb.length?`<div class="card newx"><h3>New achievement!</h3><div class="words">${nb.map(b=>`<span class="bdgn"><img src="img/ic_medal.webp" alt="">${b[1]}</span>`).join('')}</div></div>`:''}
  <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><a class="btn b" href="#map">${ic('rocket')}Go to the map</a><button class="btn g" id="again2">Play again</button></div></div></section>`;
@@ -77,6 +77,7 @@ function renderMe(){const L=levelOf(S.xp),done=Object.keys(S.done).length,tot=WO
  app.innerHTML=`<div class="frame page"><div class="hdr">${pav(S,'pav lg')}<h1 style="font-size:36px;margin-right:auto">${esc(S.name)}<small class="wsub">Level ${L.lv} · ${lvName(L.lv)}</small></h1><img src="img/ic_trophy.webp" alt="" style="width:54px"></div>
  <div class="card" style="padding:16px 18px;margin-top:6px"><div style="display:flex;justify-content:space-between;font-weight:900"><span>Next level</span><span>${L.into} / ${L.need} XP</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div></div>
  <div class="tiles sec">${[['Minutes talking',Math.floor(S.sec/60),'#2b6ff2','mic'],['Stops completed',done+' / '+tot,'#ff6b5b','trophy'],['Times you answered',S.turns,'#2fc38b','bubble'],['Days practised',S.days.length,'#8b6cf0','medal']].map(([l,v,c,i])=>`<div class="card tile"><div style="display:flex;justify-content:space-between;align-items:center"><span class="n" style="color:${c}">${v}</span>${ic(i)}</div><b>${l}</b></div>`).join('')}</div>
+ <a class="card albumlink sec" href="#album"><span>📒</span><div><b>My sticker album</b><small>${albumCount()} / ${ALLW.length} stickers · ${ALBUM.filter(p=>p.w.every(w=>(S.stickers||{})[w])).length} golden pages</small></div>${ARROW}</a>
  <div class="sec"><h2>Achievements</h2><div class="badges">${BADGES.map(b=>`<div class="card bdg ${S.badges.includes(b[0])?'':'off'}"><img src="img/ic_medal.webp" alt="">${b[1]}<span class="note">${b[2]}</span></div>`).join('')}</div></div>
  <div class="sec"><h2>My phrase book</h2>${S.words.length?`<div class="words" style="justify-content:flex-start">${S.words.map(w=>`<button data-w="${esc(w)}">${ic('speaker')}${esc(w)}</button>`).join('')}</div>`:'<p style="font-weight:800;color:var(--soft)">Finish a mission to collect your first expressions!</p>'}</div>
  <div class="sec" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn g" id="sw">👥 Switch player</button><button class="btn g" id="av">🎨 Change my avatar</button><button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="tch" style="margin-left:auto">👩‍🏫 Teacher</button></div></div>`;
@@ -155,6 +156,7 @@ function route(){if(synth)synth.cancel();if(micState=='listening')stopListen();m
  if(h=='chat'){nav('chat');openChat('arthur')}
  else if(h=='map'||h=='missions'){nav('map');renderMap()}
  else if(h=='me'||h=='progress'){nav('me');renderMe()}
+ else if(h=='album'){nav('me');renderAlbum()}
  else if(h.startsWith('stop/')&&findMission(h.slice(5))){nav('map');const f=findMission(h.slice(5));renderDetail(f.m,f.w)}
  else{nav('home');renderHome()}
  window.scrollTo(0,0)}
