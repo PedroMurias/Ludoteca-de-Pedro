@@ -16,7 +16,7 @@ Object.assign(window.SLOT,{
  trip:'scotland,san francisco,canada,new york,london,ireland,the museum,museum,australia,sydney,the island,island,the fair,the castle,the lake'.split(','),
  transport:'by bus,bus,by car,car,by train,train,on foot,walk,walking,by bike,bike,by taxi,taxi,by underground,underground,by tram,tram,by boat'.split(',')
 });
-for(const w of 'laptop,tablet,headphones,smartwatch,camera,games console,smartphone,charger,keyboard,mouse,battery,printer,tent,sleeping bag,torch,compass,map,rucksack,insect repellent,water bottle,canoe,moose,campfire,binoculars,plumber,lifeguard,journalist,fashion designer,firefighter,vet,chef,pilot,doctor,teacher,police officer,farmer,choir,drama,sewing,film club,painting,photography,dance,band,props,director,stage,costume'.split(','))VIMG.add(w);
+for(const w of 'laptop,tablet,headphones,smartwatch,camera,games console,smartphone,charger,keyboard,mouse,battery,printer,tent,sleeping bag,torch,compass,map,rucksack,insect repellent,water bottle,canoe,moose,campfire,binoculars,fossil,skeleton,mammoth,dinosaur,statue,coins,ferris wheel,bouncy castle,ghost train,carousel,juggler,roller coaster,plumber,lifeguard,journalist,fashion designer,firefighter,vet,chef,pilot,doctor,teacher,police officer,farmer,choir,drama,sewing,film club,painting,photography,dance,band,props,director,stage,costume'.split(','))VIMG.add(w);
 Object.assign(EMO,{fossil:'🐚',skeleton:'🦴',mammoth:'🦣',dinosaur:'🦖',statue:'🗽',coins:'🪙',horns:'🦏',tusks:'🐘','ferris wheel':'🎡','bouncy castle':'🏰','ghost train':'👻',carousel:'🎠',juggler:'🤹','roller coaster':'🎢','candyfloss':'🍭','hot dog':'🌭',excited:'🤩',interested:'🧐',bored:'🥱',tired:'😴',confused:'😕',scared:'😨',amazed:'😲',happy:'😊'});
 
 const W3=[
@@ -120,7 +120,7 @@ const W3=[
  learn:["…, isn't it?","…, don't you?","I'm interested in…",'Do you think you could help me?','Let me try.'],
  steps:[
  {c:'Listen to Lily',t:'listen',b:"Look! This is a Triceratops skeleton. It had three horns and it ate plants. It lived sixty-six million years ago.",q:'What did the Triceratops eat?',opts:['Plants','Meat','Fish'],a:0},
- {c:'Game: museum words',g:'tap',set:['fossil','skeleton','mammoth','dinosaur','statue','coins','horns','tusks'],rounds:4},
+ {c:'Game: museum words',g:'tap',set:['fossil','skeleton','mammoth','dinosaur','statue','coins'],rounds:4},
  {c:'Game: question tags',g:'qa',title:'Finish the question tag!',rounds:5,items:[["The skeleton is huge, …",["isn't it"]],["Mammoths had long tusks, …",["didn't they"]],['You like dinosaurs, …',["don't you"]],["There aren't any dinosaurs now, …",['are there']],["You can't fly, …",['can you']],["It was a long time ago, …",["wasn't it"]],["Lily is interested in fossils, …",["isn't she"]]],ask:'{p}',full:1},
  {c:'How do you feel?',b:'How do you feel when you visit a museum?',s:'feelings',ok:'{X}? I understand!',m:'I feel excited!',cards:['excited','interested','bored','tired']},
  {c:'Interested in…',b:"I'm interested in dinosaurs. What are you interested in?",re:/\b(interested in|i like|i love|i'm into|history|science|art|animals|space|football|music|dinosaurs|fossils|technology|books)\b/,ok:'That\'s really interesting!',m:"I'm interested in space."},
@@ -134,7 +134,7 @@ const W3=[
  goal_ca:'Passa un dia a la fira de Sydney amb el Ben: tria atraccions, fes prediccions i vigila que tothom estigui segur!',
  learn:['Be careful!','It might…','Nobody / Everybody / Somebody…',"He's …ing right now",'First…, then…'],
  steps:[
- {c:'Game: the fair',g:'tap',set:['ferris wheel','bouncy castle','ghost train','carousel','juggler','roller coaster','hot dog','candyfloss'],rounds:4},
+ {c:'Game: the fair',g:'tap',set:['ferris wheel','bouncy castle','ghost train','carousel','juggler','roller coaster'],rounds:4},
  {c:'Listen to Ben',t:'listen',b:"Everybody in my family loves the fair, except my dad. He doesn't like the roller coaster! And nobody wanted to go on the ghost train with me.",q:"Who doesn't like the roller coaster?",opts:["Ben's dad","Ben's mum",'Nobody'],a:0},
  {c:'Your first ride',b:'What do you want to ride first?',s:'rides',ok:'The {x}! Good choice. Let\'s go!',m:'I want to go on the roller coaster first.'},
  {c:'Will it rain?',b:'Look at those clouds. Do you think it will rain?',re:/\b(might|will|won't|maybe|perhaps|probably|i think|i don't think|yes|no)\b/,ok:"Hmm, let's take an umbrella, just in case!",m:'It might rain later.'},
