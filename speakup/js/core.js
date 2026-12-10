@@ -125,3 +125,28 @@ function noMic(quiet){document.body.classList.remove('hasmic');setMic('ready');c
 /* ---------- Small UI helpers ---------- */
 function toast(t){const d=document.createElement('div');d.className='card toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 function modal(html,bind){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card">${html}</div>`;document.body.appendChild(m);bind(m,()=>m.remove())}
+
+/* ---------- What each step practises (for the teachers' panel) ---------- */
+const SKILLS=[
+ ['listen','Comprensió oral (listening)',null],
+ ['perfect','Present perfect (I have been, I have never…)',/\b(i've|you've|we've|have you|has|hasn't|haven't|ever|never|been)\b|\bfor \w+ years\b/i],
+ ['pastcont','Past continuous (was …ing)',/\b(was|were) \w+ing\b|\bwhile\b/i],
+ ['past','Past simple (went, saw, ate…)',/\b(did|went|was|were|saw|ate|swam|had|got|bought|made|took|came|found|flew|met|climbed|travelled|played|visited|stayed|lived|watched)\b/i],
+ ['future','Futur (going to, will, might)',/going to|\bwill\b|'ll\b|\bmight\b|\bnext (summer|week|year)\b/i],
+ ['suggest','Propostes i consells (let\'s, could, should)',/\blet's\b|\bcould\b|\bshould\b|why don't|\bshall\b/i],
+ ['compar','Comparatius i superlatius',/\b\w+er than\b|\bthe \w+est\b|\bmore \w+ than\b|\bthe most\b/i],
+ ['request',"Demanar coses (I'd like, Can I have…)",/i'd like|\bcan i\b|\bcould i\b|\bmay i\b|\bplease\b|\bhow much\b|by card|\bi'm looking for\b/i],
+ ['questions','Fer preguntes',/\?\s*$/],
+ ['directions','Indicacions i llocs',/turn (left|right)|go straight|next to|opposite|between|\bon the (left|right)\b/i],
+ ['feelings','Salut i sentiments',/hurts?|\bfeel|matter|\bsick\b|\bill\b|tired|scared|excited|worried/i],
+ ['likes','Gustos, interessos i desitjos',/\b(like|love|hate|enjoy|prefer|favourite|want to|interested|good at|bad at|i'd love)\b/i],
+ ['describe','Descriure (I can see, there is, it\'s…)',/\bcan see\b|\bthere (is|are)\b|\bit's\b|\bhe's\b|\bshe's\b|\bthis is\b|\bit had\b|\bi use it\b|\bwe can\b|\bin the end\b/i],
+ ['present','Presentar-se (nom, edat, d\'on ets)',/\bmy name\b|\bi'm from\b|years old|\bi live\b|\bi'm (flying|travelling)\b|before school|every day|\busually\b/i],
+ ['social','Frases socials (salutar, agrair, disculpar-se)',/\b(hello|hi|thank|here you are|sure|see you|sorry|be careful|fine|yes|great idea|good idea)\b/i],
+ ['talk','Conversa',/.?/]];
+const SKILLN=Object.fromEntries(SKILLS.map(x=>[x[0],x[1]]));
+function skillOf(st){if(st.t=='listen')return 'listen';for(const t of [String(st.m||''),String(st.c||'')])for(const [k,,re] of SKILLS)if(re&&k!='talk'&&re.test(t))return k;return 'talk'}
+function skillLog(m,st,ok,said){try{if(!S||!m)return;const k=skillOf(st);S.sk=S.sk||{};const v=S.sk[k]||(S.sk[k]={n:0,f:0,h:'',e:[],ms:[]});
+ v.n++;if(ok)v.f++;v.h=(v.h+(ok?'1':'0')).slice(-12);if(!v.ms.includes(m.id))v.ms.push(m.id);
+ if(!ok){v.e.push({d:today(),m:m.id,q:st.t=='listen'?st.q:(st.b||'').slice(0,120),said:String(said||'').trim().slice(0,80),model:st.t=='listen'?st.opts[st.a]:String(st.m||'')});v.e=v.e.slice(-8)}
+ save()}catch(e){}}

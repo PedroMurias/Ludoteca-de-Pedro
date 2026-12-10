@@ -64,7 +64,8 @@ function appSummary(){return{app:'speakup',v:1,name:S.name,av:S.av||0,email:S.em
  days:(S.days||[]).filter(d=>d!=='old').slice(-90),secd:Object.fromEntries(Object.entries(S.secd||{}).slice(-60)),stars:S.stars||0,xp:S.xp||0,sec:S.sec||0,turns:S.turns||0,
  stickers:Object.keys(S.stickers||{}).length,words:(S.words||[]).length,badges:(S.badges||[]).length,friends:(S.chatted||[]).length,
  weak:Object.entries(S.weak||{}).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]),
- worlds:WORLDS.map(w=>({id:w.id,name:w.name,m:w.missions.map(m=>[m.id,m.place||m.title,S.done[m.id]||0])}))}}
+ worlds:WORLDS.map(w=>({id:w.id,name:w.name,m:w.missions.map(m=>[m.id,m.place||m.title,S.done[m.id]||0])})),
+ sk:Object.fromEntries(Object.entries(S.sk||{}).map(([k,v])=>[k,{name:SKILLN[k]||k,n:v.n,f:v.f,h:v.h,ms:v.ms.map(id=>{const r=findMission(id);return r&&r.m?(r.m.place||r.m.title):id}),e:v.e}]))}}
 function saveSummary(){const ref=fdb.collection('students').doc(S.uid),sm=appSummary();
  // the document already exists if the student has used Explora: only touch our field
  return ref.update({'apps.speakup':sm}).catch(e=>{if(!/not-found/.test(e&&e.code||''))return console.warn('summary',e&&e.code);

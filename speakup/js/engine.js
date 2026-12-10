@@ -104,8 +104,9 @@ function missionTurn(ns,shown){const st=T.mission.steps[T.i];if(!st||st.g||st.t=
  if(hit){if(st.final&&T.tries==0)T.finalOk=true;if(hit.x){lightCard(hit.x);T.said.push(hit.x)}burst();
   let reply=fill(hit.x?st.ok:(st.ok2||st.ok),hit.x);
   if(st.t=='guess'){const g=(st.guess||[]).find(([j,re])=>re.test(src));reply=g?`Is it ${art(g[0]).toLowerCase()} ${g[0]}? ${st.ok}`:`Hmm… I'm not sure! ${st.ok} Tell me the answer!`}
+  if(T.tries==0)skillLog(T.mission,st,true);
   botSay((rc?rc.say+' ':'')+reply).then(nextStep)}
- else{T.tries++;
+ else{T.tries++;if(T.tries==1)skillLog(T.mission,st,false,src);
   if(T.tries==1){T.help+=COST.hint;botSay("Hmm, let's try again! "+st.b);chips([st.m])}
   else{T.help+=COST.after;botSay(`Good try! You can say: “${st.m}”`).then(nextStep)}}}
 function showHint(){if(!T)return;
@@ -116,7 +117,7 @@ function showHint(){if(!T)return;
 function runListen(st){T.lt=0;add('game',`<span class="gtag">${ic('speaker')}Listening</span><b>Listen carefully!</b>`);
  botSay(st.b,st.who||T.bud).then(()=>{if(!T)return;botSay(st.q).then(()=>{if(!T)return;optsBoard(shuffleIdx(st),st.q,(i,el)=>listenPick(st,i,el))})})}
 function shuffleIdx(st){st._ord=shuffle(st.opts.map((_,i)=>i));return st._ord.map(i=>st.opts[i])}
-function listenPick(st,i,el){if(micState=='speaking')return;const real=st._ord[i];
+function listenPick(st,i,el){if(micState=='speaking')return;const real=st._ord[i];if(T.lt==0)skillLog(T.mission,st,real==st.a,st.opts[real]);
  if(real==st.a){el.classList.add('ok');burst();T.turns++;botSay(`${pick(PRAISE)} ${st.opts[st.a]}!`).then(nextStep)}
  else{el.classList.add('no');T.lt++;
   if(T.lt==1){T.help+=COST.listen1;botSay("Not quite. Listen again!").then(()=>botSay(st.b,st.who||T.bud))}
