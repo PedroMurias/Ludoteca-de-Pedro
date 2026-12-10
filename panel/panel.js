@@ -90,8 +90,7 @@ function shell(body,top){const ini=(ME.name||'').split(/[\s.]+/).map(w=>w[0]).sl
  const need=ROWS.filter(r=>alertsOf(r).length).length;
  const nav=[['resum','🏠','Resum'],['assignatures','📚','Assignatures'],['alumnes','👧','Alumnes',need],['informes','📄','Informes']];
  app.innerHTML=`<div class="lay"><aside class="side"><div class="sbrand">${LOGO}<div><b>Panell de seguiment</b><small>Centre d'Estudis Jaume Balmes</small></div></div>
- ${CLS.length?`<label class="cls"><small>CLASSE</small><select id="clsSel">${CLS.map(c=>`<option value="${c.id}" ${CUR&&c.id===CUR.id?'selected':''}>${E(c.name||c.id)}</option>`).join('')}</select><small>${ROWS.length} alumnes · ${R==='tutor'?'tutor/a':R==='admin'?'administració':'mestre/a'}</small></label>`:''}
- <div class="appf">${[['all','Tot'],['ex','🧭 Explora'],['su','🗣️ SpeakUp']].map(([k,l])=>`<button data-app="${k}" class="${APPF===k?'on':''}">${l}</button>`).join('')}</div>
+ ${CLS.length?`<label class="cls2"><span class="cbad">${E(String((CUR&&(CUR.course||CUR.name))||'').replace(/[^0-9]/g,'').slice(0,1)||'·')}<i>${CUR&&+CUR.course>6?'ESO':'PRI'}</i></span><span class="ctx"><small>La teva classe</small><b>${E(CUR?(CUR.name||CUR.id):'')}</b><em>${ROWS.length} alumnes</em></span>${CLS.length>1?'<span class="cchev">⌄</span>':''}<select id="clsSel" aria-label="Canvia de classe">${CLS.map(c=>`<option value="${c.id}" ${CUR&&c.id===CUR.id?'selected':''}>${E(c.name||c.id)}</option>`).join('')}</select></label>`:''}
  <nav class="snav">${nav.map(([k,i,l,n])=>`<a href="#${k}" class="${VIEW===k?'on':''}"><i>${i}</i>${l}${n?`<em>${n}</em>`:''}</a>`).join('')}</nav>
  <div class="sme"><span class="mav">${E(ini)}</span><div>${E(ME.name)}<small>${ME.admin?'Administració':'Mestre/a'}</small></div><button id="out" title="Surt">⎋</button></div></aside>
  <main class="mn">${top||''}${body}</main></div>`;
@@ -102,14 +101,15 @@ function shell(body,top){const ini=(ME.name||'').split(/[\s.]+/).map(w=>w[0]).sl
  const ob=$('#ordb');if(ob)ob.onclick=()=>{ORD=ORD==='asc'?'desc':'asc';try{localStorage.setItem('panel.ord',ORD)}catch(x){}const y=scrollY;route();setTimeout(()=>scrollTo(0,y),60)};
  const q=$('#srch');if(q){q.oninput=()=>{const v=q.value.toLowerCase().trim();const box=$('#srchres');const L=v?ROWS.filter(r=>r.name.toLowerCase().includes(v)).slice(0,8):[];
   box.innerHTML=L.map(r=>`<a href="#alumne/${encodeURIComponent(r.uid)}">${avatar(r,'sm')}${E(r.name)}</a>`).join('');box.hidden=!L.length}}}
-function topbar(title,sub){return `<div class="top">${backBtn()}<div><h1>${title}</h1><p>${sub}</p></div>
- ${ordBtn()}<div class="seg">${PERS.map(([d,l])=>`<button data-per="${d}" class="${PER===d?'on':''}">${l}</button>`).join('')}</div>
- <div class="srchw"><input id="srch" placeholder="🔍 Cerca un alumne…" autocomplete="off"><div id="srchres" class="srchres" hidden></div></div></div>`}
+function topbar(title,sub){return `<div class="top">${backBtn()}<div class="ttl"><h1>${title}</h1><p>${sub}</p></div>
+ <div class="srchw"><input id="srch" placeholder="🔍 Cerca un alumne…" autocomplete="off"><div id="srchres" class="srchres" hidden></div></div></div>
+ <div class="tools"><div class="tg"><small>Dades de</small>${appSeg()}</div><div class="tg"><small>Període</small><div class="seg">${PERS.map(([d,l])=>`<button data-per="${d}" class="${PER===d?'on':''}">${l}</button>`).join('')}</div></div><div class="tg"><small>Ordre de notes</small>${ordBtn()}</div></div>`}
 const perTxt=()=>({7:'aquesta setmana',30:'aquest mes',91:'aquest trimestre',3650:'aquest curs'})[PER];
 
 /* ---------- ordre de notes: pitjor primer (asc) o millor primer (desc) ---------- */
 let ORD=(()=>{try{return localStorage.getItem('panel.ord')||'asc'}catch(e){return'asc'}})();
 const cmpA=f=>(a,b)=>{const x=f(a),y=f(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return ORD==='asc'?x-y:y-x};
+const appSeg=()=>`<div class="appf2" title="De quina web vols veure les dades">${[['all','Totes dues'],['ex','🧭 Explora'],['su','🗣️ SpeakUp']].map(([k,l])=>`<button data-app="${k}" class="${APPF===k?'on':''}">${l}</button>`).join('')}</div>`;
 const ordBtn=()=>`<button class="ordb" id="ordb" title="Canvia l'ordre de totes les notes i percentatges">${ORD==='asc'?'⬆️ Pitjor primer':'⬇️ Millor primer'}</button>`;
 /* ---------- utilitats de presentació ---------- */
 const AVC=['#fde68a','#bfdbfe','#fbcfe8','#bbf7d0','#ddd6fe','#fed7aa','#a5f3fc','#e9d5ff'];
@@ -465,7 +465,7 @@ async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){
   ${x.before!=null&&x.acc!=null?`<div class="ba"><span>abans ${x.before}%</span><div class="bar"><i style="width:${x.before}%;background:#cbd5e1"></i></div><span>ara ${x.acc}%</span><div class="bar"><i style="width:${x.acc}%;background:${sj(k)[2]}"></i></div></div>`:''}<small>${pos}</small></div>`}).join('');
  const strong=[];for(const k in r.subj){if(!subsV().includes(k))continue;if(k==='oral'){for(const s of r.subj.oral.skills||[])if(s.a>=80)strong.push(['oral',s.name.split(' (')[0],s.a])}else for(const c of r.subj[k].comps||[])if(c.a>=80)strong.push([k,compName(c.c),c.a])}
  strong.sort((a,b)=>b[2]-a[2]);
- shell(`<div class="top">${backBtn()}<a class="back" href="#alumnes">Alumnes de ${E(CUR.name)}</a><span style="flex:1"></span>${ordBtn()}</div>
+ shell(`<div class="top">${backBtn()}<a class="back" href="#alumnes">Alumnes de ${E(CUR.name)}</a></div><div class="tools"><div class="tg"><small>Dades de</small>${appSeg()}</div><div class="tg"><small>Ordre de notes</small>${ordBtn()}</div></div>
  <section class="ph">${avatar(r,'xl')}<div><h1>${E(r.name)}</h1><p>${E(CUR.name)} · ${E(r.email)} · últim accés ${when(lst(r))}</p><div class="tags">${tags}</div></div>
   <div class="pbtn"><button class="pr" id="cprep">📋 Copia per a l'informe</button><button class="ghost" id="prst">🖨️ Imprimeix la fitxa</button></div></section>
  <section class="card irep" id="irep">${repCard(r,F)}</section>
