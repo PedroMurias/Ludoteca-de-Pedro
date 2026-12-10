@@ -162,3 +162,14 @@ body.gate{background:transparent}
 .gwho em{font-style:normal;color:#9aa3b5;font-weight:800;font-size:14px}
 @media (max-width:820px){.gatepg{grid-template-columns:1fr;grid-template-areas:"logo" "left" "card";padding:18px 16px 32px;gap:12px}.gbox{padding:22px 20px 18px}.gbag{width:64px}.gill{max-width:520px}}
 body.gate main{padding:0}
+/* the character listens: gentle nod + ear bubble while the child speaks, head tilt while thinking
+   (individual rotate/translate properties so the existing centring transform is kept) */
+@keyframes nod{0%,100%{rotate:0deg;translate:0 0}30%{rotate:-2.5deg;translate:0 3px}60%{rotate:1.5deg;translate:0 -1px}}
+@keyframes tilt{0%,100%{rotate:0deg}50%{rotate:4deg}}
+@keyframes dots{0%{content:"👂"}33%{content:"👂 ·"}66%{content:"👂 · ·"}100%{content:"👂 · · ·"}}
+body[data-mic=listening] .lipbox img{animation:nod 1.4s ease-in-out infinite;transform-origin:50% 90%}
+body[data-mic=processing] .lipbox img{animation:tilt 1s ease-in-out infinite;transform-origin:50% 90%}
+.who{position:relative}
+body[data-mic=listening] .who::before{content:"👂";animation:dots 1.2s steps(1) infinite;position:absolute;top:6px;left:calc(50% + 62px);background:#fff;border-radius:14px;padding:4px 10px;font-size:16px;font-weight:900;color:#2f7bf5;box-shadow:0 4px 12px rgba(20,40,90,.18);white-space:nowrap;z-index:3}
+@media(max-width:960px){body[data-mic=listening] .who::before{left:84px;top:-4px}}
+@media (prefers-reduced-motion:reduce){body[data-mic] .lipbox img{animation:none!important}}

@@ -44,7 +44,7 @@ function talkUI(){const m=T.mission;
  for(const b of app.querySelectorAll('[data-b]'))b.onclick=()=>openChat(b.dataset.b);
  document.body.classList.add('playing');updMicHint()}
 function updMicHint(){const h=document.getElementById('mhint');if(h)h.textContent=canMic()?(dict?'Tap, talk, then tap again':''):'Microphone not available here: type your answer below'}
-function setMic(s){micState=s;const b=document.getElementById('mic');if(!b)return;b.dataset.s=s;const st=document.getElementById('mst');if(st)st.textContent={ready:'Tap to speak',listening:'Listening…',processing:'Thinking…',speaking:BUD[T?(T.lastWho||T.bud):'arthur'].name+' is talking'}[s]}
+function setMic(s){micState=s;document.body.dataset.mic=s;const b=document.getElementById('mic');if(!b)return;b.dataset.s=s;const st=document.getElementById('mst');if(st)st.textContent={ready:'Tap to speak',listening:'Listening…',processing:'Thinking…',speaking:BUD[T?(T.lastWho||T.bud):'arthur'].name+' is talking'}[s]}
 function add(cls,html){const l=document.getElementById('log');if(!l)return;const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;l.appendChild(d);l.scrollTop=l.scrollHeight;return d}
 function interim(t){let d=document.getElementById('intr');if(!d){d=add('you interim','<span></span>'+USR);if(!d)return;d.id='intr'}d.querySelector('span').textContent=t}
 function clearInterim(){const d=document.getElementById('intr');if(d)d.remove()}
@@ -78,7 +78,7 @@ function test(st,t){const toks=t.trim().split(' ').filter(Boolean),n=toks.length
  return null}
 
 /* ---------- Mission flow ---------- */
-function startMission(m){T={mission:m,bud:m.bud,i:0,tries:0,help:0,learned:[],last:'',game:null,finalOk:false,said:[],spoke:0,turns:0};talkUI();markStep();
+function startMission(m){T={mission:m,bud:m.bud,i:0,tries:0,help:0,learned:[],last:'',game:null,finalOk:false,said:[],spoke:0,turns:0};try{const L=[`Welcome to ${m.place||m.title}.`];for(const st of m.steps.slice(0,6))for(const k of ['b','ok','r','line'])if(typeof st[k]=='string'&&!/\{/.test(st[k]))L.push(st[k]);preloadLines(L,m.bud)}catch(x){}talkUI();markStep();
  S.prog={id:m.id,date:today()};save();
  botSay(`Hi, ${S.name||'friend'}! Welcome to ${m.place||m.title}. Ready? Let's go!`).then(runStep)}
 function markStep(){for(const li of document.querySelectorAll('#chl li')){const i=+li.dataset.i;li.classList.toggle('ok',i<T.i);li.classList.toggle('cur',i==T.i);li.querySelector('b').style.background=i<T.i?'':(i==T.i?'#2b6ff2':'#9db3d6')}
@@ -122,7 +122,7 @@ function listenPick(st,i,el){if(micState=='speaking')return;const real=st._ord[i
  else{el.classList.add('no');T.lt++;
   if(T.lt==1){T.help+=COST.listen1;botSay("Not quite. Listen again!").then(()=>botSay(st.b,st.who||T.bud))}
   else{T.help+=COST.listen2-COST.listen1;botSay(`The answer is: ${st.opts[st.a]}.`).then(nextStep)}}}
-function userSaid(alts,how){if(!T)return;if(T.first){setMic('ready');firstSaid(alts);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
+function userSaid(alts,how){if(!T)return;window.__kidAt=Date.now();if(T.first){setMic('ready');firstSaid(alts);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
  const shown=alts[0];const d=add('you','<span></span>'+USR);if(d)d.querySelector('span').textContent=shown;S.turns++;chips([]);
  if(how=='voice')T.spoke++;T.turns++;
  const ns=alts.map(norm);if(!S.days.includes(today()))S.days.push(today());save();setMic('ready');
@@ -197,6 +197,6 @@ function chatTurn(ns){const q=T.q;const t=ns[0];let hit=null;for(const x of ns){
  if(T.n>=7){if(hit&&hit.x)lightCard(hit.x);botSay(r+` That was a great chat, ${S.name}! See you next time!`).then(()=>{if(T)endTalk()});return}
  T.qi=(T.qi+1)%T.order.length;T.q=Q[T.bud][T.order[T.qi]];if(hit&&hit.x)lightCard(hit.x);botSay(r).then(()=>{if(!T)return;chatCards();botSay(T.q.q)})}
 function chatCards(){const q=T.q;const l=q&&q.s?shuffle(SLOT[q.s].filter(w=>VIMG.has(w)||COLHEX[w])).slice(0,6):[];board(l,{title:l.length?'Ideas: tap a picture to hear it':''})}
-function endTalk(){if(synth)synth.cancel();if(micState=='listening')stopListen();const wasChat=T&&!T.mission;const n=T?T.n||0:0;T=null;micState='ready';document.body.classList.remove('playing');
+function endTalk(){voiceStop();if(micState=='listening')stopListen();const wasChat=T&&!T.mission;const n=T?T.n||0:0;T=null;micState='ready';document.body.classList.remove('playing');
  if(wasChat&&n>0)setTimeout(()=>{modal(`${full('arthur','win')}<h2>Great chat!</h2><p style="margin:0;font-weight:800">You answered ${n} question${n>1?'s':''}. Keep talking every day!</p><a class="btn" href="#home">Back to Home</a>`,(m,close)=>{m.querySelector('a').onclick=close})},60)
  location.hash='home';if(location.hash=='#home')route()}

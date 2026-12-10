@@ -160,7 +160,7 @@ function renderTeacher(){const st=ST();
  document.getElementById('rep').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write(`<title>SpeakUp! report</title><style>body{font:14px sans-serif;padding:20px}td,th{border:1px solid #ccc;padding:4px 8px}table{border-collapse:collapse}</style><h1>SpeakUp! · ${today()}</h1><table><tr><th>Name</th><th>Stars</th><th>Minutes</th><th>Answers</th>${WORLDS.flatMap(x=>x.missions).map(m=>`<th>${esc(m.place||m.title)}</th>`).join('')}</tr>${ps.map(([id,p])=>`<tr><td>${esc(p.name)}</td><td>${p.stars}</td><td>${Math.floor(p.sec/60)}</td><td>${p.turns}</td>${WORLDS.flatMap(x=>x.missions).map(m=>`<td>${p.done[m.id]?'★'.repeat(p.done[m.id]):''}</td>`).join('')}</tr>`).join('')}</table>`);w.document.close();w.print()}}
 
 /* ---------- Router ---------- */
-function route(){document.body.classList.remove('gate');for(const m of document.querySelectorAll('.modal'))m.remove();clearInterval(callTimer);lips(null,false);if(synth)synth.cancel();if(micState=='listening')stopListen();micState='ready';if(T&&!T.first){T=null}document.body.classList.remove('playing');
+function route(){document.body.classList.remove('gate');for(const m of document.querySelectorAll('.modal'))m.remove();clearInterval(callTimer);lips(null,false);voiceStop();if(micState=='listening')stopListen();micState='ready';if(T&&!T.first){T=null}document.body.classList.remove('playing');
  const h=decodeURIComponent((location.hash||'#home').slice(1));
  if(h=='teacher'){nav('');renderTeacher();return}
  if(!S||h=='players'){nav('');renderPlayers();return}

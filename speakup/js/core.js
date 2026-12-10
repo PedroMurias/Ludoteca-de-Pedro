@@ -92,9 +92,54 @@ function pickVoice(){if(!synth)return;const v=synth.getVoices();const gb=v.filte
  voice=gb.find(x=>/natural|online/i.test(x.name))||gb.find(x=>/google/i.test(x.name))||gb.find(x=>/female|libby|sonia|serena|hazel|kate/i.test(x.name))||gb[0]||v.find(x=>/^en/i.test(x.lang))||null}
 if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
 let micState='ready';
-function speak(text,who){return new Promise(res=>{if(!synth){res();return}
+/* Recorded character voices (Kokoro, generated offline → audio/{who}/{hash}.mp3).
+   Every sentence the characters can say is pre-recorded; anything else (e.g. a pupil's name in a
+   sentence we could not strip) falls back to the device voice for the whole line. */
+const VNORM=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9'?! ]+/g,' ').replace(/\s+/g,' ').trim();
+const VHASH=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+const VSENT=t=>String(t).replace(/[“”"]/g,'').replace(/…/g,'...').split(/(?<=[.!?:])\s+/).map(x=>x.trim()).filter(x=>/[a-zA-Z]/.test(x));
+const VSET={};if(window.VMAN)for(const k in VMAN)VSET[k]=new Set(VMAN[k].split(','));
+function clipsFor(text,who){const set=VSET[who];if(!set)return null;const out=[];const nm=(typeof S!=='undefined'&&S&&S.name)||'';let miss=0,hit=0;
+ const has=sn=>{const k=VNORM(sn);let h=VHASH(k);if(set.has(h))return h;h=VHASH(k.replace(/[?!]+$/,'').trim());return set.has(h)?h:null};
+ for(let sn of VSENT(text)){let h=has(sn);
+  if(!h&&nm){const st=sn.replace(new RegExp('\\s*\\b'+nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b\\s*','gi'),' ').replace(/ ([,!?.])/g,'$1').trim();h=has(st)}
+  if(h){hit++;out.push(`audio/${who}/${h}.mp3`)}else{miss+=VNORM(sn).split(' ').length;out.push({tts:sn})}}
+ /* a short unknown bit (e.g. the child's own word echoed back) is said by the device voice; longer gaps → whole line by device voice */
+ return hit&&miss<=3?out:null}
+const CLIPC=new Map();
+function getClip(u){if(!CLIPC.has(u))CLIPC.set(u,fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{CLIPC.delete(u);throw e}));return CLIPC.get(u)}
+function preloadLines(list,who){for(const t of list||[]){const c=clipsFor(t,who);if(c)c.forEach(u=>{if(typeof u==='string')getClip(u).catch(()=>{})})}}
+let AUD=null,ACTX=null,ANA=null,ABUF=null,vToken=0,vDone=null;
+let AGEST=false;
+function audioEl(){if(AUD)return AUD;AUD=new Audio();AUD.preload='auto';try{AUD.preservesPitch=true;AUD.mozPreservesPitch=true;AUD.webkitPreservesPitch=true}catch(e){}
+ if(AGEST)try{const AC=window.AudioContext||window.webkitAudioContext;ACTX=new AC();const src=ACTX.createMediaElementSource(AUD);ANA=ACTX.createAnalyser();ANA.fftSize=512;ABUF=new Uint8Array(ANA.fftSize);src.connect(ANA);ANA.connect(ACTX.destination)}catch(e){ACTX=null;ANA=null}
+ return AUD}
+/* audio can only be unlocked inside a tap: build the player (with the analyser for the mouth) on the first tap */
+function unlockAudio(){if(AGEST)return;AGEST=true;if(AUD&&!AUD.paused)return;AUD=null;const a=audioEl();try{if(ACTX)ACTX.resume().catch(()=>{});a.src='data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YcgAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';a.play().catch(()=>{})}catch(e){}}
+for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,unlockAudio,{capture:true,once:false,passive:true});
+/* mouth opening 0..1 from the real sound, used by lips() */
+window.lipLevel=()=>{if(!ANA||!AUD||AUD.paused)return null;ANA.getByteTimeDomainData(ABUF);let s=0;for(const v of ABUF){const d=(v-128)/128;s+=d*d}return Math.min(1,Math.sqrt(s/ABUF.length)*4.5)};
+function voiceStop(){vToken++;if(AUD){try{AUD.pause()}catch(e){}}if(synth)synth.cancel();if(vDone){const f=vDone;vDone=null;f()}}
+function playClips(urls,who){const tok=++vToken;const a=audioEl();if(ACTX&&ACTX.state==='suspended')ACTX.resume().catch(()=>{});
+ return new Promise(res=>{let ended=false;const fin=()=>{if(ended)return;ended=true;vDone=null;if(typeof lips=='function')lips(who,false);res()};vDone=fin;
+  setMic('speaking');if(typeof lips=='function')lips(who,true);
+  (async()=>{for(const u of urls){if(tok!==vToken)return fin();
+    if(typeof u==='object'){if(synth)await new Promise(r=>{try{const x=new SpeechSynthesisUtterance(u.tts);x.lang='en-GB';x.rate=(slow||DB.settings.slow)?.72:.92;x.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)x.voice=voice;x.onend=x.onerror=r;setTimeout(r,3000+u.tts.length*90);synth.speak(x)}catch(e){r()}});continue}
+    let src;try{src=await getClip(u)}catch(e){continue}if(tok!==vToken)return fin();
+    a.src=src;a.playbackRate=(slow||DB.settings.slow)?.78:1;
+    await new Promise(r=>{let t=setTimeout(r,15000);a.onended=a.onerror=()=>{clearTimeout(t);r()};a.onloadedmetadata=()=>{clearTimeout(t);t=setTimeout(r,(a.duration||8)*1000/(a.playbackRate||1)+1500)};a.play().catch(()=>{clearTimeout(t);r()})});
+    if(tok!==vToken)return fin();await new Promise(r=>setTimeout(r,140))}
+   fin()})()})}
+function speak(text,who){who=BUD[who]?who:'arthur';voiceStop();
+ let clips=DB.settings.devvoice?null:clipsFor(text,who);
+ /* little "listening" reaction before the character answers what the child just said */
+ if(clips&&typeof T!=='undefined'&&T&&who===T.bud&&Date.now()-(window.__kidAt||0)<2500){window.__kidAt=0;
+  if(Math.random()<.4&&!/^\s*(yes|yay|great|well done|wow|oh|ooh|cool|nice|perfect|excellent|super|brilliant|good|correct|right|amazing|fantastic|awesome|hmm|ok|okay|mm)/i.test(text)&&!/try again|not quite|oops|sorry|again|listen/i.test(text)){
+   const ack=clipsFor(pick(['Okay!','I see.','Oh!','Ah, okay.','Oh, I see.']),who);if(ack)clips=ack.concat(clips)}}
+ if(clips)return playClips(clips,who).then(()=>{if(micState=='speaking')setMic('ready')});
+ return new Promise(res=>{if(!synth){res();return}
  try{synth.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[“”"]/g,'').replace(/…/g,'...'));u.lang='en-GB';u.rate=(slow||DB.settings.slow)?.72:.92;u.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)u.voice=voice;
- let done=false;const fin=()=>{if(!done){done=true;if(typeof lips=='function')lips(who,false);res()}};u.onend=fin;u.onerror=fin;u.onstart=()=>{if(typeof lips=='function')lips(who,true)};setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
+ let done=false;const fin=()=>{if(!done){done=true;vDone=null;if(typeof lips=='function')lips(who,false);res()}};vDone=fin;u.onend=fin;u.onerror=fin;u.onstart=()=>{if(typeof lips=='function')lips(who,true)};setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
 
 /* ---------- Voice: listening ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dict=null,rec=null,srBroken=false,dictBuf='',listenStart=0,silenceT=null;
@@ -102,7 +147,7 @@ if(window.claude&&window.claude.use){window.claude.use('dictation').then(d=>{if(
  d.onPartial(({text})=>interim(dictBuf+' '+text));d.onFinal(({text})=>{dictBuf+=' '+text;interim(dictBuf)});
  d.onState(({state})=>{if(state=='idle'&&micState=='listening')heard([dictBuf.trim()])});updMicHint()}).catch(()=>{})}
 function canMic(){return !!dict||(!!SR&&!srBroken)}
-function startListen(){if(micState=='speaking'&&synth){synth.cancel();setMic('ready')}
+function startListen(){if(micState=='speaking'){voiceStop();setMic('ready')}
  if(micState=='listening'){stopListen();return}
  if(micState!='ready')return;
  if(dict){dictBuf='';setMic('listening');listenStart=Date.now();dict.start().catch(e=>{setMic('ready');if(e&&/not_granted/.test(e.message||e))dict=null;noMic()});return}

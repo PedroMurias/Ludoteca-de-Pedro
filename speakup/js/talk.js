@@ -9,7 +9,8 @@ function lips(who,on){clearInterval(lipT);
  if(!on)return;lipWho=who;const imgs=[...document.querySelectorAll(`img[data-lip="${who}"]`)];if(!imgs.length)return;
  for(const el of imgs)el.closest('.lipbox')?.classList.add('speaking');
  const seq=[1,0,2,1,0,1,2,0,1,1,0,2];let n=Math.floor(Math.random()*seq.length);
- lipT=setInterval(()=>{n=(n+1+(Math.random()<.3?1:0))%seq.length;for(const el of imgs){const fr=el.dataset.frames?el.dataset.frames.split(','):LIPF(who);el.src=fr[seq[n]]}},135)}
+ lipT=setInterval(()=>{const lv=window.lipLevel&&lipLevel();let f;if(lv!=null)f=lv<.06?0:lv<.22?1:2;else{lipK=(lipK||0)+1;if(lipK%2)n=(n+1+(Math.random()<.3?1:0))%seq.length;f=seq[n]}for(const el of imgs){const fr=el.dataset.frames?el.dataset.frames.split(','):LIPF(who);if(!el.src.endsWith(fr[f]))el.src=fr[f]}},68)}
+let lipK=0;
 setInterval(()=>{for(const el of document.querySelectorAll('img[data-blink]')){if(el.closest('.speaking'))continue;const r=el.src;el.src=el.dataset.blink;setTimeout(()=>{if(!el.closest('.speaking'))el.src=el.dataset.rest},150)}},3800);
 const CALLF=k=>[`img/${k}_call.webp`,`img/${k}_c1.webp`,`img/${k}_c2.webp`];for(const k of Object.keys(BUD))for(const s of CALLF(k).concat(`img/${k}_cb.webp`)){const i=new Image();i.src=s}
 const lipImg=(k,rest,cls='fullav')=>`<img class="${cls}" data-lip="${k}" data-rest="${rest||IMG[k].idle}" src="${rest||IMG[k].idle}" alt="${BUD[k].name}">`;
@@ -90,7 +91,7 @@ function callTurn(ns){const q=T.qs[T.qi];let hit=null;for(const x of ns){hit=tes
  const r=(rc?rc.say+' ':'')+fill(hit.x?q.ok:(q.ok2||q.ok),hit.x)+' '+q.me;
  T.qi++;if(T.qi>=T.qs.length){botSay(r+` It was great to talk to you, ${S.name}! Bye!`).then(()=>T&&endCall(false));return}
  botSay(r).then(()=>T&&botSay(T.qs[T.qi].q))}
-function endCall(early){clearInterval(callTimer);if(synth)synth.cancel();if(micState=='listening')stopListen();lips(null,false);
+function endCall(early){clearInterval(callTimer);voiceStop();if(micState=='listening')stopListen();lips(null,false);
  const log=document.getElementById('log');const lines=log?[...log.querySelectorAll('.msg')].map(m=>({you:m.classList.contains('you'),t:m.querySelector('span').textContent})):[];
  const n=T?T.n:0,k=T?T.bud:'arthur',secs=T?Math.floor((Date.now()-T.t0)/1000):0;T=null;document.body.classList.remove('playing');micState='ready';
  app.innerHTML=`<div class="frame page transcript"><div class="hdr"><span class="abig">📞</span><h1 style="margin-right:auto">Call with ${BUD[k].name}<small class="wsub">${Math.floor(secs/60)} min ${secs%60} s · You answered ${n} question${n==1?'':'s'}</small></h1></div>
