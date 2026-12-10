@@ -84,16 +84,16 @@ function renderMe(){const L=levelOf(S.xp),done=Object.keys(S.done).length,tot=WO
  const BI={first:['💬','#2b6ff2'],mission:['🚩','#ff6b5b'],perfect:['🌟','#ffb020'],ten:['🎙️','#2fc38b'],thirty:['🎤','#8b6cf0'],turns:['🦁','#ff8a3d'],friends:['🤝','#e85d9e'],stick20:['📒','#14b8a6'],gold:['🏆','#f5a524'],world:['🌍','#2b6ff2']};
  app.innerHTML=`<div class="mepage">
  <section class="mehead"><button class="bigav" id="av" aria-label="Change my avatar">${pav(S,'pav xl')}<i>✏️</i></button>
-  <div class="mi"><h1>${esc(S.name)}</h1><span class="lvtag">Level ${L.lv} · ${lvName(L.lv)}</span>${S.uid?`<span class="cloudtag">☁️ Guardado en tu cuenta</span>`:''}<div class="bar w"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div><small>${L.into} / ${L.need} XP to level ${L.lv+1}</small></div></section>
+  <div class="mi"><h1>${esc(S.name)}</h1><span class="lvtag">Level ${L.lv} · ${lvName(L.lv)}</span>${S.uid?`<span class="cloudtag">☁️ Saved in your account</span>`:''}<div class="bar w"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div><small>${L.into} / ${L.need} XP to level ${L.lv+1}</small></div></section>
  <div class="ctiles">${[['🎙️','Minutes talking',Math.floor(S.sec/60),'c1'],['🚩','Stops completed',done+' / '+tot,'c2'],['💬','Times you answered',S.turns,'c3'],['📅','Days practised',S.days.length,'c4']].map(([i,l,v,c])=>`<div class="ctile ${c}"><span>${i}</span><b>${v}</b><small>${l}</small></div>`).join('')}</div>
  <a class="albumlink" href="#album"><span>📒</span><div><b>My sticker album</b><small>${albumCount()} / ${ALLW.length} stickers · ${ALBUM.filter(p=>p.w.every(w=>(S.stickers||{})[w])).length} golden pages</small></div><em>Open ${ARROW}</em></a>
  <section class="trophies"><h2>🏆 My trophies <small>${S.badges.length} / ${BADGES.length}</small></h2><div class="tgrid2">${BADGES.map(b=>{const[i,c]=BI[b[0]]||['🏅','#2b6ff2'];const got=S.badges.includes(b[0]);return `<div class="tro ${got?'got':''}" style="--c:${c}"><span>${got?i:'🔒'}</span><b>${b[1]}</b><small>${b[2]}</small></div>`}).join('')}</div></section>
  <section class="phrases"><h2>📖 My phrase book</h2>${S.words.length?`<div class="words" style="justify-content:flex-start">${S.words.map(w=>`<button data-w="${esc(w)}">${ic('speaker')}${esc(w)}</button>`).join('')}</div>`:'<p style="font-weight:800;color:var(--soft)">Finish a mission to collect your first expressions!</p>'}</section>
- <div class="mebtns"><button class="btn g" id="sw">👥 Switch player</button>${S.uid?`<button class="btn g" id="out">🚪 Salir de la cuenta</button>`:`<button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="login">🎒 Cuenta del cole</button>`}<button class="btn g" id="tch">👩‍🏫 Teacher</button></div></div>`;
+ <div class="mebtns"><button class="btn g" id="sw">👥 Switch player</button>${S.uid?`<button class="btn g" id="out">🚪 Log out</button>`:`<button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="login">🎒 School account</button>`}<button class="btn g" id="tch">👩‍🏫 Teacher</button></div></div>`;
  for(const b of app.querySelectorAll('[data-w]'))b.onclick=()=>speak(b.dataset.w.replace(/…/g,' '),'arthur');
  document.getElementById('sw').onclick=()=>{location.hash='players'};
  document.getElementById('av').onclick=()=>pickAvatar(S.name,av=>{S.av=av;save();hdr();renderMe()});
- if(S.uid)document.getElementById('out').onclick=()=>askYes('<h2>¿Salir de la cuenta?</h2><p style="margin:0;font-weight:800">Tu progreso queda guardado. Para volver, entra con tu correo y contraseña.</p>').then(y=>{if(y)schoolSignOut()});
+ if(S.uid)document.getElementById('out').onclick=()=>askYes('<h2>Log out?</h2><p style="margin:0;font-weight:800">Your progress is saved. To come back, log in with your email and password.</p>').then(y=>{if(y)schoolSignOut()});
  else{document.getElementById('code').onclick=showCode;document.getElementById('login').onclick=()=>askLogin()}
  document.getElementById('tch').onclick=()=>{location.hash='teacher'}}
 
@@ -108,7 +108,7 @@ function renderPlayers(){const ps=Object.entries(DB.profiles);
   <h1>${ps.length?'Who is playing?':'Welcome to SpeakUp!'}</h1>
   ${ps.length?`<div class="players">${ps.map(([id,p])=>`<button data-p="${id}">${pav(p,'pav lg')}<b>${esc(p.name)}${p.uid?' ☁️':''}</b><span>${STARI}${p.stars}</span></button>`).join('')}<button data-new class="addp"><span class="pav lg plus">+</span><b>New player</b></button></div>`
   :`<p class="lead">Hi! I'm Arthur. Let's travel and speak English together!</p><button class="btn" data-new style="font-size:22px">Start ${ARROW}</button>`}
-  <button class="schoolbtn" id="school"><span>🎒</span><b>Entra con tu cuenta del cole<small>El mismo correo y contraseña que en Explora</small></b></button>
+  <button class="schoolbtn" id="school"><span>🎒</span><b>Log in with your school account<small>The same email and password as in Explora</small></b></button>
   <button class="seeall" id="havecode" style="margin-top:14px">I have a progress code</button></div></section>`;
  for(const b of app.querySelectorAll('[data-p]'))b.onclick=()=>{const id=b.dataset.p;if(DB.profiles[id].uid)return openSchoolPlayer(id);useProfile(id);hdr();location.hash='home'};
  document.getElementById('school').onclick=()=>askLogin();
