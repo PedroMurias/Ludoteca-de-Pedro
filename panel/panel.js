@@ -24,12 +24,12 @@ function loginView(msg){document.body.classList.add('lg');
  <form id="lf"><label>Correu<input id="em" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="nom.cognom@${DOMAIN}"></label>
   <label>Contrasenya<div class="pw"><input id="pw" type="password" autocomplete="current-password" placeholder="La teva contrasenya"><button type="button" id="eye" aria-label="Mostra la contrasenya">${EYE}</button></div></label>
   <p class="err">${E(msg||'')}</p><button class="b1" id="go">Entra →</button></form>
- <div class="or"><span>o bé</span></div><button class="b2" id="ms"><svg width="18" height="18" viewBox="0 0 21 21"><rect width="10" height="10" fill="#f25022"/><rect x="11" width="10" height="10" fill="#7fba00"/><rect y="11" width="10" height="10" fill="#00a4ef"/><rect x="11" y="11" width="10" height="10" fill="#ffb900"/></svg>Entra amb Microsoft</button>
+
  <p class="lock">🔒 Només per a mestres i administració</p></div></div></section>`;
  $('#eye').onclick=()=>{const p=$('#pw');p.type=p.type==='password'?'text':'password'};
- $('#lf').onsubmit=e=>{e.preventDefault();signPw($('#em').value,$('#pw').value)};$('#ms').onclick=signMs;
+ $('#lf').onsubmit=e=>{e.preventDefault();signPw($('#em').value,$('#pw').value)};
  if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('#em').focus(),50)}
-const errTxt=c=>/too-many/.test(c)?'Massa intents. Torna-ho a provar d\'aquí a una estona.':/network/.test(c)?'No hi ha connexió.':/unauthorized-domain/.test(c)?'Aquesta web encara no està autoritzada a Firebase (Authentication → Settings → Authorized domains).':/popup-closed|cancelled/.test(c)?'':'No s\'ha pogut entrar. ('+c+')';
+const errTxt=c=>/operation-not-allowed/.test(c)?'Aquesta manera d\'entrar no està activada. Entra amb el correu i la contrasenya.':/too-many/.test(c)?'Massa intents. Torna-ho a provar d\'aquí a una estona.':/network/.test(c)?'No hi ha connexió.':/unauthorized-domain/.test(c)?'Aquesta web encara no està autoritzada a Firebase (Authentication → Settings → Authorized domains).':/popup-closed|cancelled/.test(c)?'':'No s\'ha pogut entrar. ('+c+')';
 async function signPw(em,pw){em=String(em||'').trim().toLowerCase();pw=String(pw||'').trim();if(!em||!pw)return say('Escriu el correu i la contrasenya.');
  if(!em.includes('@'))em+='@'+DOMAIN;const btn=$('#go');btn.disabled=true;btn.textContent='Entrant…';
  try{await load()}catch(e){btn.disabled=false;btn.textContent='Entra →';return say('No hi ha connexió.')}
