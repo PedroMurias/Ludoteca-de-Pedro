@@ -35,7 +35,7 @@ async function cloudEnter(){const u=fauth.currentUser;if(!u)return;const id='u_'
  else if(!local){const cur=S&&!S.uid&&S.xp>0?S:null;
   DB.profiles[id]=Object.assign(blankP(firstNameOf(u.email),0),{world:DB.settings.worlds[0]||'w3'});
   if(cur&&await askYes(`<h2>Keep this progress?</h2><p style="margin:0;font-weight:800">This device has <b>${esc(cur.name)}</b>'s progress (${cur.stars} ⭐). Is it yours? Save it in your account?</p>`))
-   DB.profiles[id]=Object.assign(JSON.parse(JSON.stringify(cur)),{name:DB.profiles[id].name})}
+   {const oid=Object.keys(DB.profiles).find(k=>DB.profiles[k]===cur);DB.profiles[id]=Object.assign(JSON.parse(JSON.stringify(cur)),{name:DB.profiles[id].name});if(oid)delete DB.profiles[oid]}}
  Object.assign(DB.profiles[id],{uid:u.uid,email:u.email});useProfile(id);lastPush='';await cloudPush(true);hdr()}
 const askYes=html=>new Promise(res=>modal(`${html}<div style="display:flex;gap:10px;justify-content:center"><button class="btn b" data-y>Yes</button><button class="btn g" data-n>No</button></div>`,(m,close)=>{m.querySelector('[data-y]').onclick=()=>{close();res(true)};m.querySelector('[data-n]').onclick=()=>{close();res(false)}}));
 

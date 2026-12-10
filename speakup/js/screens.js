@@ -107,7 +107,7 @@ function renderPlayers(){const ps=Object.entries(DB.profiles);
  app.innerHTML=`<section class="frame page welcome"><div class="wl">${full('arthur','idle')}</div><div class="wr">
   <h1>${ps.length?'Who is playing?':'Welcome to SpeakUp!'}</h1>
   ${ps.length?`<div class="players">${ps.map(([id,p])=>`<button data-p="${id}">${pav(p,'pav lg')}<b>${esc(p.name)}${p.uid?' ☁️':''}</b><span>${STARI}${p.stars}</span></button>`).join('')}<button data-new class="addp"><span class="pav lg plus">+</span><b>New player</b></button></div>`
-  :`<p class="lead">Hi! I'm Arthur. Let's travel and speak English together!</p><button class="btn" data-new style="font-size:22px">Start ${ARROW}</button>`}
+  :`<p class="lead">Hi! I'm Arthur. Let's travel and speak English together!</p>`}
   <button class="schoolbtn" id="school"><span>🎒</span><b>Log in with your school account<small>The same email and password as in Explora</small></b></button>
   <button class="seeall" id="havecode" style="margin-top:14px">I have a progress code</button></div></section>`;
  for(const b of app.querySelectorAll('[data-p]'))b.onclick=()=>{const id=b.dataset.p;if(DB.profiles[id].uid)return openSchoolPlayer(id);useProfile(id);hdr();location.hash='home'};
