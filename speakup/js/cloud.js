@@ -59,18 +59,22 @@ async function cloudPull(){if(!authed())return false;const uid=S.uid;
   for(const k of Object.keys(S))if(!(k in merged))delete S[k];Object.assign(S,merged);
   const changed=snapOf(S)!==before;if(changed)save(true);return changed}catch(e){console.warn('cloud pull',e);return false}}
 /* Send this device's progress (merged with the cloud first, so nothing from another device is lost). */
-/* Short summary for the teachers' panel (students/{uid}/apps/speakup): only numbers, no recordings or answers. */
+/* Short summary for the teachers' panel (field apps.speakup of students/{uid}, which the current Explora rules already let the student write and the tutor read): only numbers, no recordings or answers. */
 function appSummary(){return{app:'speakup',v:1,name:S.name,av:S.av||0,email:S.email||'',last:Date.now(),
  days:(S.days||[]).filter(d=>d!=='old').slice(-90),secd:Object.fromEntries(Object.entries(S.secd||{}).slice(-60)),stars:S.stars||0,xp:S.xp||0,sec:S.sec||0,turns:S.turns||0,
  stickers:Object.keys(S.stickers||{}).length,words:(S.words||[]).length,badges:(S.badges||[]).length,friends:(S.chatted||[]).length,
  weak:Object.entries(S.weak||{}).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]),
  worlds:WORLDS.map(w=>({id:w.id,name:w.name,m:w.missions.map(m=>[m.id,m.place||m.title,S.done[m.id]||0])}))}}
+function saveSummary(){const ref=fdb.collection('students').doc(S.uid),sm=appSummary();
+ // the document already exists if the student has used Explora: only touch our field
+ return ref.update({'apps.speakup':sm}).catch(e=>{if(!/not-found/.test(e&&e.code||''))return console.warn('summary',e&&e.code);
+  return ref.set({email:String(S.email||fauth.currentUser.email||'').toLowerCase(),name:S.name||'',classId:null,teacher:null,apps:{speakup:sm}},{merge:true}).catch(x=>console.warn('summary',x&&x.code))})}
 let pushing=null;
 async function cloudPush(force,quick){if(!authed())return;const snap=snapOf(S);if(!force&&snap===lastPush)return;
  if(pushing)return pushing;
  pushing=(async()=>{try{if(!quick)await cloudPull();S._t=Date.now();save(true);
   await cloudDoc(S.uid).set({p:JSON.stringify(S),t:S._t});lastPush=snapOf(S);
-  fdb.collection('students').doc(S.uid).collection('apps').doc('speakup').set(appSummary()).catch(e=>console.warn('summary',e&&e.code))}catch(e){console.warn('cloud save',e)}finally{pushing=null}})();return pushing}
+  saveSummary()}catch(e){console.warn('cloud save',e)}finally{pushing=null}})();return pushing}
 let kickT=null;function cloudKick(){if(!cloudOn())return;clearTimeout(kickT);kickT=setTimeout(()=>cloudPush(),3000)}
 setInterval(()=>cloudPush(),20000);
 document.addEventListener('visibilitychange',async()=>{if(!cloudOn())return;

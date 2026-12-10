@@ -70,7 +70,7 @@ async function openClass(id){CUR=CLS.find(c=>c.id===id);localStorage.setItem('pa
  let q=db.collection('students').where('classId','==',id);if(role(CUR)==='tutor')q=db.collection('students').where('teacher','==',ME.email).where('classId','==',id);
  let st=[];try{(await q.get()).forEach(d=>st.push(Object.assign({uid:d.id},d.data())))}catch(e){app.innerHTML=`<p class="loading">Error en carregar els alumnes (${E(e.code||e.message)}).</p>`;return}
  DENIED=false;
- await Promise.all(st.map(async s=>{try{const d=await db.collection('students').doc(s.uid).collection('apps').doc('speakup').get();if(d.exists)s._su=d.data()}catch(e){if(/permission/.test(e.code||''))DENIED=true}}));
+ st.forEach(s=>{s._su=s.apps&&s.apps.speakup||null});
  ROWS=st.map(s=>{const ex=readExplora(s),su=readSpeakUp(s._su);const name=s.name||String(s.email||'').split('@')[0];
   return{uid:s.uid,name,email:s.email,ex,su,av:su&&su.av!=null?su.av:null,last:Math.max(ex?ex.last:0,su?su.last:0)}});
  render()}
