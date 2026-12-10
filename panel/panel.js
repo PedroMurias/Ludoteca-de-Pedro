@@ -187,7 +187,7 @@ async function viewAssig(){VIEW='assignatures';const subs=CUR.subs;if(!SUBJ_SEL|
   unitsHTML=`<div class="card"><h2>📘 Temes del llibre <small>% de la classe que l'ha superat · nota mitjana de l'examen</small></h2><div class="units">${U.map((u,i)=>`<div class="u ${u.started?'':'lock'}">${uring(u.p,u.ex!=null&&u.ex<55?'#ef4444':sj(k)[2])}<b>T${i+1} ${E(u.t)}</b><small>${u.started?(u.ex!=null?'examen '+u.ex+'%':'en curs'):'sense començar'}</small></div>`).join('')||'<p class="muted">Encara no hi ha temes.</p>'}</div></div>`;
   const tt=R.reduce((a,r)=>a+r.subj[k].temesOk,0);kp3=`<b>${R.length?(tt/R.length).toFixed(1).replace('.',','):0}<small>/${nT||'—'}</small></b><p>temes superats (mitjana)</p>`}
  // alumnes
- const rows=[...R].sort((a,b)=>(a.subj[k].acc??-1)-(b.subj[k].acc??-1));
+ const rows=[...R].filter(r=>passF(r,k)).sort((a,b)=>(a.subj[k].acc??-1)-(b.subj[k].acc??-1));
  const weakOf=r=>{const x=r.subj[k];if(k==='oral'){const s=(x.skills||[]).filter(s=>s.a!=null).sort((a,b)=>a.a-b.a)[0];return s?s.name.split(' (')[0]:'—'}const c=(x.comps||[]).filter(c=>c.a!=null).sort((a,b)=>a.a-b.a)[0];return c&&c.a<85?compName(c.c):'—'};
  const W=weakItems().filter(w=>w.sj===k);
  // errors més repetits
@@ -202,7 +202,7 @@ async function viewAssig(){VIEW='assignatures';const subs=CUR.subs;if(!SUBJ_SEL|
   <div class="k"><span class="ic" style="background:#ede9fe">👧</span><div><b>${R.length}<small>/${ROWS.length}</small></b><p>alumnes amb dades</p></div></div></section>
  ${unitsHTML}
  <section class="g2 w">
-  <div class="card"><h2>👧 Alumnes a ${sj(k)[1]} <small>primer qui necessita ajuda</small></h2>
+  <div class="card"><h2>👧 Alumnes a ${sj(k)[1]} <small>${rows.length} de ${R.length} · primer qui necessita ajuda</small></h2>${filterBar(k)}
    ${rows.length?`<div class="tw"><table class="tb"><thead><tr><th>Alumne</th><th>Nivell</th><th>Encerts</th><th>${k==='oral'?'Missions':'Temes'}</th><th>On més falla</th><th>Tend.</th></tr></thead><tbody>
    ${rows.map(r=>{const x=r.subj[k],tr=trendTxt(x);return `<tr class="${x.lvl==='NA'?'r':x.lvl==='AS'?'a':''}" data-u="${E(r.uid)}"><td><div class="nm">${avatar(r,'sm')}<b>${E(r.name)}</b></div></td><td>${chip(x.lvl)}${x.adapt?`<sup class="ad">${x.adapt}è</sup>`:''}</td><td><span class="mini"><i style="width:${x.acc||0}%;background:${sj(k)[2]}"></i></span>${x.acc==null?'—':x.acc+'%'}</td><td>${k==='oral'?x.done+'/'+x.tot:x.temesOk+'/'+x.temesTot}</td><td class="mu">${E(weakOf(r))}</td><td style="color:${tr.c};font-size:17px">${tr.s}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Cap alumne té dades en aquesta assignatura.</p>'}</div>
   <div class="card"><h2>🧩 Continguts que costen <small>tota la classe</small></h2>
@@ -210,16 +210,33 @@ async function viewAssig(){VIEW='assignatures';const subs=CUR.subs;if(!SUBJ_SEL|
    <h3>❌ Errors més repetits</h3>
    ${EL.length?EL.map(e=>`<div class="errq">«${E(e.q)}» → <b class="ok">${E(e.a)}</b><small>${e.who.size} alumne${e.who.size>1?'s':''}: ${E([...e.who].slice(0,5).join(', '))}${k==='oral'?'':' · '+E(compName(e.c||'gen'))}</small></div>`).join(''):'<p class="muted">Cap error recent.</p>'}</div></section>`,
  topbar('Assignatures',`${E(CUR.name)} · Explora i SpeakUp!`));
- document.querySelectorAll('tr[data-u]').forEach(tr=>tr.onclick=()=>go('alumne/'+encodeURIComponent(tr.dataset.u)))}
+ document.querySelectorAll('tr[data-u]').forEach(tr=>tr.onclick=()=>go('alumne/'+encodeURIComponent(tr.dataset.u)));wireFilter(viewAssig)}
 function uring(p,c){const r=22,C=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="#edf1f7" stroke-width="6"/>${p?`<circle cx="27" cy="27" r="${r}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C*p/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 27 27)"/>`:''}<text x="27" y="31" text-anchor="middle">${p?p+'%':'—'}</text></svg>`}
+
+/* ---------- FILTRES ---------- */
+let FLT={st:'all',sj:'all',lv:'all',q:''},FAILF='all';
+const ST_OPTS=[['all','Tots'],['help','Necessiten ajuda'],['ready','Llestos per a repte'],['active','Actius'],['inactive','Sense activitat +7 dies'],['never','No han entrat mai']];
+function stOf(r,k){const d=sinceDays(r.last);return k==='all'||(k==='help'&&alertsOf(r).length>0)||(k==='ready'&&ready().includes(r))||(k==='active'&&r.last&&d<=7)||(k==='inactive'&&r.last&&d>7)||(k==='never'&&!r.last)}
+function passF(r,fixSj){if(!stOf(r,FLT.st))return false;if(FLT.q&&!r.name.toLowerCase().includes(FLT.q.toLowerCase()))return false;
+ const sjk=fixSj||FLT.sj;if(FLT.lv!=='all'){if(sjk==='all'){if(!Object.values(r.subj).some(x=>x.lvl===FLT.lv))return false}else if(!r.subj[sjk]||r.subj[sjk].lvl!==FLT.lv)return false}
+ else if(sjk!=='all'&&!fixSj&&!r.subj[sjk])return false;return true}
+function filterBar(fixSj){const cnt=k=>ROWS.filter(r=>stOf(r,k)).length;const any=FLT.st!=='all'||FLT.lv!=='all'||FLT.q||(!fixSj&&FLT.sj!=='all');
+ return `<div class="fbar"><div class="fchips">${ST_OPTS.map(([k,l])=>{const n=cnt(k);return k!=='all'&&!n?'':`<button data-fs="${k}" class="${FLT.st===k?'on':''}">${l} <b>${n}</b></button>`}).join('')}</div>
+ <div class="fsel">${fixSj?'':`<label>Assignatura<select id="fsj"><option value="all">Totes</option>${CUR.subs.map(k=>`<option value="${k}" ${FLT.sj===k?'selected':''}>${sj(k)[1]}</option>`).join('')}</select></label>`}
+ <label>Nivell<select id="flv"><option value="all">Tots</option>${['AE','AN','AS','NA'].map(l=>`<option ${FLT.lv===l?'selected':''}>${l}</option>`).join('')}</select></label>
+ <input id="fq" placeholder="Nom de l'alumne…" value="${E(FLT.q)}">${any?'<button class="ghost sm" id="fclr">✕ Treu filtres</button>':''}</div></div>`}
+function wireFilter(redraw){document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{FLT.st=b.dataset.fs;redraw()});
+ const a=$('#fsj');if(a)a.onchange=e=>{FLT.sj=e.target.value;redraw()};const l=$('#flv');if(l)l.onchange=e=>{FLT.lv=e.target.value;redraw()};
+ const q=$('#fq');if(q){q.oninput=()=>{FLT.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const pos=q.selectionStart;redraw();const n=$('#fq');if(n){n.focus();n.setSelectionRange(pos,pos)}},250)}}
+ const c=$('#fclr');if(c)c.onclick=()=>{FLT={st:'all',sj:'all',lv:'all',q:''};redraw()}}
 
 /* ---------- ALUMNES ---------- */
 let ASORT='need';
 function viewAlumnes(){VIEW='alumnes';const t=dnToday();const subs=CUR.subs;
  const score=r=>alertsOf(r).reduce((a,x)=>a+(x.lv==='red'?3:x.lv==='grey'?4:1),0);
- const L=[...ROWS].sort(ASORT==='need'?(a,b)=>score(b)-score(a)||a.name.localeCompare(b.name):ASORT==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>(b.last||0)-(a.last||0));
- shell(`<div class="card"><div class="tbar"><h2>👧 Alumnes de ${E(CUR.name)}</h2><div class="seg sm">${[['need','Necessiten ajuda'],['name','Nom'],['last','Últim accés']].map(([k,l])=>`<button data-s="${k}" class="${ASORT===k?'on':''}">${l}</button>`).join('')}</div><button class="ghost" id="csv">⬇️ Excel</button></div>
- <div class="tw"><table class="tb"><thead><tr><th>Alumne</th><th>Últim accés</th><th>Setmana</th>${subs.map(k=>`<th class="c">${sj(k)[0]}</th>`).join('')}<th>Avisos</th></tr></thead><tbody>
+ const L=[...ROWS].filter(r=>passF(r)).sort(ASORT==='need'?(a,b)=>score(b)-score(a)||a.name.localeCompare(b.name):ASORT==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>(b.last||0)-(a.last||0));
+ shell(`<div class="card"><div class="tbar"><h2>👧 Alumnes de ${E(CUR.name)} <small>${L.length} de ${ROWS.length}</small></h2><div class="seg sm">${[['need','Necessiten ajuda'],['name','Nom'],['last','Últim accés']].map(([k,l])=>`<button data-s="${k}" class="${ASORT===k?'on':''}">${l}</button>`).join('')}</div><button class="ghost" id="csv">⬇️ Excel</button></div>${filterBar()}
+ ${L.length?'':'<p class="muted">Cap alumne amb aquests filtres.</p>'}<div class="tw"><table class="tb"><thead><tr><th>Alumne</th><th>Últim accés</th><th>Setmana</th>${subs.map(k=>`<th class="c">${sj(k)[0]}</th>`).join('')}<th>Avisos</th></tr></thead><tbody>
  ${L.map(r=>{const al=alertsOf(r);return `<tr data-u="${E(r.uid)}" class="${al.some(a=>a.lv==='red'||a.lv==='grey')?'r':al.length?'a':''}"><td><div class="nm">${avatar(r,'sm')}<b>${E(r.name)}</b></div></td><td class="mu">${when(r.last)}</td>
   <td><div class="dots7">${[6,5,4,3,2,1,0].map(k=>`<i class="${r.exMin[t-k]&&r.suMin[t-k]?'bp':r.exMin[t-k]?'b':r.suMin[t-k]?'p':''}" title="${dow(t-k)}"></i>`).join('')}</div><small class="mu">${Math.round(minIn(r,t-6,t))} min</small></td>
   ${subs.map(k=>{const x=r.subj[k];const tr=trendTxt(x);return `<td class="c">${x?chip(x.lvl)+`<span style="color:${tr.c}"> ${tr.s==='→'?'':tr.s}</span>`:'<span class="mu">—</span>'}</td>`}).join('')}
@@ -227,9 +244,9 @@ function viewAlumnes(){VIEW='alumnes';const t=dnToday();const subs=CUR.subs;
  <div class="lg"><span><i style="background:#2563eb"></i>Explora</span><span><i style="background:#8b5cf6"></i>SpeakUp</span><span><i style="background:linear-gradient(135deg,#2563eb 50%,#8b5cf6 50%)"></i>tots dos</span><span>· nivell: AE ≥85% · AN 70–84% · AS 55–69% · NA &lt;55% · fletxa = tendència</span></div></div>`,
  topbar('Alumnes',`${E(CUR.name)} · ${ROWS.length} alumnes`));
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ASORT=b.dataset.s;viewAlumnes()});
- document.querySelectorAll('tr[data-u]').forEach(tr=>tr.onclick=()=>go('alumne/'+encodeURIComponent(tr.dataset.u)));$('#csv').onclick=csv}
+ document.querySelectorAll('tr[data-u]').forEach(tr=>tr.onclick=()=>go('alumne/'+encodeURIComponent(tr.dataset.u)));$('#csv').onclick=csv;wireFilter(viewAlumnes)}
 function csv(){const subs=CUR.subs;const head=['Alumne','Correu','Últim accés','Minuts (7 dies)',...subs.flatMap(k=>[sj(k)[1]+' nivell',sj(k)[1]+' encerts %']),'Avisos'];const t=dnToday();
- const L=ROWS.map(r=>[r.name,r.email,r.last?new Date(r.last).toLocaleDateString('ca-ES'):'Mai',Math.round(minIn(r,t-6,t)),...subs.flatMap(k=>{const x=r.subj[k];return[x&&x.lvl||'',x&&x.acc!=null?x.acc:'']}),alertsOf(r).map(a=>a.t).join(' | ')]);
+ const L=ROWS.filter(r=>passF(r)).map(r=>[r.name,r.email,r.last?new Date(r.last).toLocaleDateString('ca-ES'):'Mai',Math.round(minIn(r,t-6,t)),...subs.flatMap(k=>{const x=r.subj[k];return[x&&x.lvl||'',x&&x.acc!=null?x.acc:'']}),alertsOf(r).map(a=>a.t).join(' | ')]);
  const txt='﻿'+[head,...L].map(l=>l.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download=`seguiment_${String(CUR.name||CUR.id).replace(/[^\wÀ-ÿ-]+/g,'_')}.csv`;a.click()}
 
@@ -246,12 +263,12 @@ function reportText(r){const nom=r.name.split(' ')[0],t=dnToday(),d30=[...daysOf
   const dn=weak.filter(x=>x.down).map(x=>LOW[x.k]||x.k);if(dn.length)out.push(`Les últimes setmanes ha baixat el rendiment en ${join(dn)}.`);
   const up=S.filter(([,x])=>trendTxt(x).s==='↗'&&x.acc>=65).map(([k])=>LOW[k]||k);if(up.length)out.push(`Progressa en ${up.slice(0,3).join(', ').replace(/, ([^,]*)$/,' i $1')}.`)}
  return out.join(' ')}
-function viewInformes(){VIEW='informes';
- shell(`<div class="card"><div class="tbar"><h2>📄 Textos per als informes</h2><button class="pr" id="cpall">📋 Copia tots</button><button class="ghost" id="csv">⬇️ Excel</button><button class="ghost" id="prall">🖨️ Imprimeix</button></div>
- <p class="muted">Un esborrany per alumne, fet amb les dades d'Explora i SpeakUp. Revisa'l i ajusta'l abans de posar-lo al butlletí.</p>
- ${ROWS.map(r=>`<div class="rep2"><div class="nm">${avatar(r,'sm')}<b><a href="#alumne/${encodeURIComponent(r.uid)}">${E(r.name)}</a></b><span class="lvs">${CUR.subs.map(k=>r.subj[k]?`<span class="mu">${sj(k)[0]}</span>${chip(r.subj[k].lvl)}`:'').join(' ')}</span><button data-c="${E(r.uid)}" class="ghost sm">📋 Copia</button></div><p>${E(reportText(r))}</p></div>`).join('')}</div>`,
+function viewInformes(){VIEW='informes';const RR=ROWS.filter(r=>passF(r));
+ shell(`<div class="card"><div class="tbar"><h2>📄 Textos per als informes <small>${RR.length} de ${ROWS.length}</small></h2><button class="pr" id="cpall">📋 Copia tots</button><button class="ghost" id="csv">⬇️ Excel</button><button class="ghost" id="prall">🖨️ Imprimeix</button></div>
+ ${filterBar()}<p class="muted">Un esborrany per alumne, fet amb les dades d'Explora i SpeakUp. Revisa'l i ajusta'l abans de posar-lo al butlletí.</p>
+ ${RR.length?'':'<p class="muted">Cap alumne amb aquests filtres.</p>'}${RR.map(r=>`<div class="rep2"><div class="nm">${avatar(r,'sm')}<b><a href="#alumne/${encodeURIComponent(r.uid)}">${E(r.name)}</a></b><span class="lvs">${CUR.subs.map(k=>r.subj[k]?`<span class="mu">${sj(k)[0]}</span>${chip(r.subj[k].lvl)}`:'').join(' ')}</span><button data-c="${E(r.uid)}" class="ghost sm">📋 Copia</button></div><p>${E(reportText(r))}</p></div>`).join('')}</div>`,
  topbar('Informes',`${E(CUR.name)} · esborranys per al butlletí`));
- $('#cpall').onclick=()=>copy(ROWS.map(r=>r.name+'\n'+reportText(r)).join('\n\n'),'Tots els textos copiats');$('#csv').onclick=csv;$('#prall').onclick=()=>print();
+ $('#cpall').onclick=()=>copy(RR.map(r=>r.name+'\n'+reportText(r)).join('\n\n'),RR.length+' textos copiats');wireFilter(viewInformes);$('#csv').onclick=csv;$('#prall').onclick=()=>print();
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const r=ROWS.find(x=>x.uid===b.dataset.c);copy(reportText(r),'Text copiat')})}
 
 /* ---------- FITXA DE L'ALUMNE ---------- */
@@ -270,7 +287,7 @@ async function failList(r){const L=[];
  // primer els apartats amb errors concrets; les competències sense errors recents, al final
  ex.sort((a,b)=>(b.errs.length?1:0)-(a.errs.length?1:0)||ord(a,b));
  return [...ex,...su]}
-async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){SHOWALL=false;FAILSEL=0}r.__shown=r.uid;shell('<p class="loading"><span class="spin"></span> Preparant la fitxa…</p>');const F=await failList(r);if(CURSTU!==r)return;if(FAILSEL>=F.length)FAILSEL=0;
+async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){SHOWALL=false;FAILSEL=0;FAILF='all'}r.__shown=r.uid;shell('<p class="loading"><span class="spin"></span> Preparant la fitxa…</p>');const F=await failList(r);if(CURSTU!==r)return;if(FAILSEL>=F.length)FAILSEL=0;
  const t=dnToday(),al=alertsOf(r),d30=[...daysOf(r)].filter(d=>d>t-30).length;
  const tags=[...al.map(a=>`<span class="tag ${a.lv}">${a.lv==='red'?'📉':a.lv==='grey'?'🔒':'⚠️'} ${E(a.t)}</span>`),r.last?`<span class="tag green">📅 ${d30} dies practicats aquest mes</span>`:''].join('');
  const cards=CUR.subs.filter(k=>r.subj[k]).map(k=>{const x=r.subj[k],tr=trendTxt(x);
@@ -284,7 +301,8 @@ async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){
   <div class="pbtn"><button class="pr" id="cprep">📋 Copia per a l'informe</button><button class="ghost" id="prst">🖨️ Imprimeix la fitxa</button></div></section>
  ${cards?`<section class="subs">${cards}</section>`:''}
  <section class="fail"><div class="fl"><h2>🔎 On falla</h2><p class="s">Toca un apartat per veure els errors i com millorar-lo</p>
-  ${F.length?['ex','su'].map(src=>{const G0=F.map((g,i)=>[g,i]).filter(([g])=>g.src===src),lim=src==='ex'?6:4,G=SHOWALL?G0:G0.slice(0,lim);return G0.length?`<div class="grpL">${src==='ex'?'EXPLORA':'SPEAKUP · ANGLÈS ORAL'}</div>`+(G0.length>G.length?'':'')+G.map(([g,i])=>`<button class="it ${i===FAILSEL?'on':''}" data-f="${i}">${sjb(g.s)}<div><b>${E(g.name)}</b><small>${E(g.sub)}</small></div><em style="color:${pcol(g.acc)}">${g.acc==null?'—':g.acc+'%'}</em></button>`).join('')+(G0.length>G.length?`<button class="more" id="more">Veure'n ${G0.length-G.length} més ↓</button>`:''):''}).join(''):'<p class="muted">🎉 No hi ha cap apartat on falli de manera clara.</p>'}</div>
+  ${F.length?`<div class="fchips sm">${[['all','Tot'],...[...new Set(F.map(g=>g.s))].map(k=>[k,sj(k)[1]])].map(([k,l])=>`<button data-ff="${k}" class="${FAILF===k?'on':''}">${l}</button>`).join('')}</div>`:''}
+  ${F.length?['ex','su'].map(src=>{const G0=F.map((g,i)=>[g,i]).filter(([g])=>g.src===src&&(FAILF==='all'||g.s===FAILF)),lim=src==='ex'?6:4,G=SHOWALL?G0:G0.slice(0,lim);return G0.length?`<div class="grpL">${src==='ex'?'EXPLORA':'SPEAKUP · ANGLÈS ORAL'}</div>`+(G0.length>G.length?'':'')+G.map(([g,i])=>`<button class="it ${i===FAILSEL?'on':''}" data-f="${i}">${sjb(g.s)}<div><b>${E(g.name)}</b><small>${E(g.sub)}</small></div><em style="color:${pcol(g.acc)}">${g.acc==null?'—':g.acc+'%'}</em></button>`).join('')+(G0.length>G.length?`<button class="more" id="more">Veure'n ${G0.length-G.length} més ↓</button>`:''):''}).join(''):'<p class="muted">🎉 No hi ha cap apartat on falli de manera clara.</p>'}</div>
   <div class="fd" id="fd">${F.length?failDetail(r,F[FAILSEL]):'<p class="muted">Quan l\'alumne falli preguntes, aquí veuràs quins errors fa i com ajudar-lo.</p>'}</div></section>
  <section class="g2"><div class="card"><h2>⏱️ Quant practica <small>minuts per setmana · últimes 8 setmanes</small></h2>${weekChart(r)}</div>
   <div class="card"><h2>📝 Per a l'informe</h2><div class="rep">${E(reportText(r))}</div>
@@ -292,6 +310,7 @@ async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){
  $('#cprep').onclick=()=>copy(reportText(r),'Text copiat');$('#prst').onclick=()=>print();
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{FAILSEL=+b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));$('#fd').innerHTML=failDetail(r,F[FAILSEL]);wireDetail(r,F[FAILSEL]);if(innerWidth<900)$('#fd').scrollIntoView({behavior:'smooth'})});
  document.querySelectorAll('#more').forEach(b=>b.onclick=()=>{SHOWALL=true;viewStudent(r)});
+ document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{FAILF=b.dataset.ff;const i=F.findIndex(g=>FAILF==='all'||g.s===FAILF);FAILSEL=i<0?0:i;viewStudent(r)});
  if(F.length)wireDetail(r,F[FAILSEL])}
 function failDetail(r,g){const tr=g.acc!=null&&g.before!=null?g.acc-g.before:null;
  const crumb=g.src==='ex'?`${sj(g.s)[1]}${g.loc?` › Tema ${g.loc.ti+1} · ${E(g.loc.T.t)}`:''} › ${E(compName(g.c))}`:`English oral › ${E((g.ms||[]).join(', ')||'SpeakUp')}`;
