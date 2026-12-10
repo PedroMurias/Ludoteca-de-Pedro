@@ -60,8 +60,8 @@ async function cloudPull(){if(!authed())return false;const uid=S.uid;
   const changed=snapOf(S)!==before;if(changed)save(true);return changed}catch(e){console.warn('cloud pull',e);return false}}
 /* Send this device's progress (merged with the cloud first, so nothing from another device is lost). */
 /* Short summary for the teachers' panel (students/{uid}/apps/speakup): only numbers, no recordings or answers. */
-function appSummary(){return{app:'speakup',v:1,name:S.name,email:S.email||'',last:Date.now(),
- days:(S.days||[]).filter(d=>d!=='old').slice(-90),stars:S.stars||0,xp:S.xp||0,sec:S.sec||0,turns:S.turns||0,
+function appSummary(){return{app:'speakup',v:1,name:S.name,av:S.av||0,email:S.email||'',last:Date.now(),
+ days:(S.days||[]).filter(d=>d!=='old').slice(-90),secd:Object.fromEntries(Object.entries(S.secd||{}).slice(-60)),stars:S.stars||0,xp:S.xp||0,sec:S.sec||0,turns:S.turns||0,
  stickers:Object.keys(S.stickers||{}).length,words:(S.words||[]).length,badges:(S.badges||[]).length,friends:(S.chatted||[]).length,
  weak:Object.entries(S.weak||{}).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]),
  worlds:WORLDS.map(w=>({id:w.id,name:w.name,m:w.missions.map(m=>[m.id,m.place||m.title,S.done[m.id]||0])}))}}

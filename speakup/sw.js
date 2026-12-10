@@ -1,5 +1,5 @@
 /* SpeakUp! offline cache: app shell first, images as they are used */
-const C='speakup-v2-15';
+const C='speakup-v2-16';
 const SHELL=['./','index.html','css/base.css','css/screens.css','css/games.css','css/v2.css','css/v3.css','js/data/vocab.js','js/data/w1.js','js/data/w3.js','js/data/teach.js','js/core.js','js/engine.js','js/screens.js','js/album.js','js/talk.js','js/cloud.js','img/login_kids.webp','img/login_bag.webp','js/app.js','img/map_w3.webp','img/map.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

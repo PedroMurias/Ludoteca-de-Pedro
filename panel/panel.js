@@ -3,14 +3,15 @@ const FB_CFG={apiKey:"AIzaSyCtj2tZQdRfrEscevXyzeMwQiaOY57iGAU",authDomain:"balme
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/',DOMAIN='balmesonline.com',ADMINS=['pmurias6@gmail.com','pedro.murias@balmesonline.com'];
 const $=s=>document.querySelector(s),app=$('#app');
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let CREATING=false,fb,auth,db,ME=null,CLS=[],CUR=null,ROWS=[],SORT='name';
+let CREATING=false,fb,auth,db,ME=null,CLS=[],CUR=null,ROWS=[],SORT={k:'name',d:1},FILT='all',WIN=+(localStorage.getItem('panel.win')||7),DENIED=false;
+const GOAL=15; // objectiu de minuts al dia per alumne (línia del gràfic)
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)}
 function js(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 async function load(){if(fb)return;await js(SDK+'firebase-app-compat.js');await Promise.all([js(SDK+'firebase-auth-compat.js'),js(SDK+'firebase-firestore-compat.js')]);
  fb=window.firebase;if(!fb.apps.length)fb.initializeApp(FB_CFG);auth=fb.auth();db=fb.firestore()}
 
 /* ---------- entrar ---------- */
-function loginView(msg){$('#who').innerHTML='';
+function loginView(msg){document.body.classList.add('lg');
  app.innerHTML=`<section class="login"><div class="lcard"><div class="lic">📊</div><h1>Panell de seguiment</h1><p>Mira el progrés dels teus alumnes a tots els jocs de la Ludoteca.<br>Entra amb el teu compte de mestre d'Explora.</p>
  <form id="lf"><input id="em" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="nom.cognom@${DOMAIN}"><div class="pw"><input id="pw" type="password" autocomplete="current-password" placeholder="Contrasenya"><button type="button" id="eye" aria-label="Mostra la contrasenya">👁️</button></div>
  <p class="err">${E(msg||'')}</p><button class="b1" id="go">Entra</button></form>
@@ -40,67 +41,178 @@ async function onUser(u){if(!u){loginView();return}
  const admin=ADMINS.includes(em)||!!(t&&t.admin);
  if(!t&&!admin){await auth.signOut();return loginView('Aquest compte no és de mestre. Demana a l\'administració que et doni d\'alta a Explora.')}
  ME={email:em,admin,name:(t&&t.name)||em.split('@')[0]};
- $('#who').innerHTML=`<span>${E(ME.name)}${admin?' · admin':''}</span><button id="out">Surt</button>`;$('#out').onclick=out;
+ 
  await loadClasses()}
 
 /* ---------- classes ---------- */
-async function loadClasses(){const seen=new Set(),L=[];const add=q=>q.forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);L.push(Object.assign({id:d.id},d.data()))}});
+async function loadClasses(){document.body.classList.remove('lg');const seen=new Set(),L=[];const add=q=>q.forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);L.push(Object.assign({id:d.id},d.data()))}});
  try{if(ME.admin)add(await db.collection('classes').get());else{add(await db.collection('classes').where('teacher','==',ME.email).get());try{add(await db.collection('classes').where('staffList','array-contains',ME.email).get())}catch(e){}}}
  catch(e){app.innerHTML=`<p class="loading">No s'han pogut carregar les classes (${E(e.code||e.message)}).</p>`;return}
  CLS=L.sort((a,b)=>(+a.course||0)-(+b.course||0)||String(a.name).localeCompare(b.name));
- if(!CLS.length){app.innerHTML='<section class="empty"><h2>Encara no tens cap classe</h2><p>Crea-la des del panell de mestres d\'Explora i torna aquí.</p></section>';return}
+ if(!CLS.length){topbar();app.innerHTML='<section class="empty"><div>🏫</div><h2>Encara no tens cap classe</h2><p>Crea-la des del panell de mestres d\'Explora i torna aquí.</p></section>';return}
  const last=localStorage.getItem('panel.cls');openClass(CLS.find(c=>c.id===last)?last:CLS[0].id)}
 const role=c=>ME.admin?'admin':c.teacher===ME.email?'tutor':'staff';
 
-async function openClass(id){CUR=CLS.find(c=>c.id===id);localStorage.setItem('panel.cls',id);
- app.innerHTML=`${tabs()}<p class="loading">Carregant alumnes…</p>`;bindTabs();
+async function openClass(id){CUR=CLS.find(c=>c.id===id);localStorage.setItem('panel.cls',id);FILT='all';
+ topbar();app.innerHTML='<p class="loading"><span class="spin"></span> Carregant alumnes…</p>';
  let q=db.collection('students').where('classId','==',id);if(role(CUR)==='tutor')q=db.collection('students').where('teacher','==',ME.email).where('classId','==',id);
- let st=[];try{(await q.get()).forEach(d=>st.push(Object.assign({uid:d.id},d.data())))}catch(e){app.innerHTML=`${tabs()}<p class="loading">Error en carregar els alumnes (${E(e.code||e.message)}).</p>`;bindTabs();return}
- // resums dels altres jocs
- const others=APPS.filter(a=>a.from==='app');let denied=false;
- await Promise.all(st.map(async s=>{s._apps={};await Promise.all(others.map(async a=>{try{const d=await db.collection('students').doc(s.uid).collection('apps').doc(a.id).get();if(d.exists)s._apps[a.id]=d.data()}catch(e){if(/permission/.test(e.code||''))denied=true}}))}));
- ROWS=st.map(s=>{const r={s,name:s.name||String(s.email||'').split('@')[0],email:s.email,a:{}};
-  for(const A of APPS){try{r.a[A.id]=A.read(A.from==='student'?s:s._apps[A.id])}catch(e){r.a[A.id]=null}}
-  const all=Object.values(r.a).filter(Boolean);r.last=Math.max(0,...all.map(x=>x.last||0));
-  const days=new Set();all.forEach(x=>x.days.forEach(d=>days.add(d)));const t=dnToday();r.act7=[...days].filter(d=>d>t-7).length;r.days=days;return r});
- render(denied)}
+ let st=[];try{(await q.get()).forEach(d=>st.push(Object.assign({uid:d.id},d.data())))}catch(e){app.innerHTML=`<p class="loading">Error en carregar els alumnes (${E(e.code||e.message)}).</p>`;return}
+ DENIED=false;
+ await Promise.all(st.map(async s=>{try{const d=await db.collection('students').doc(s.uid).collection('apps').doc('speakup').get();if(d.exists)s._su=d.data()}catch(e){if(/permission/.test(e.code||''))DENIED=true}}));
+ ROWS=st.map(s=>{const ex=readExplora(s),su=readSpeakUp(s._su);const name=s.name||String(s.email||'').split('@')[0];
+  return{uid:s.uid,name,email:s.email,ex,su,av:su&&su.av!=null?su.av:null,last:Math.max(ex?ex.last:0,su?su.last:0)}});
+ render()}
 
-function tabs(){return `<nav class="tabs">${CLS.map(c=>`<button data-c="${c.id}" class="${CUR&&c.id===CUR.id?'on':''}">${E(c.name||c.id)}<small>${c.course?c.course+'º':''}</small></button>`).join('')}</nav>`}
-function bindTabs(){for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>openClass(b.dataset.c)}
-const ago=t=>{if(!t)return'mai';const d=dnToday()-dnOf(t);return d<=0?'avui':d==1?'ahir':`fa ${d} dies`};
-const dot=t=>{if(!t)return'off';const d=dnToday()-dnOf(t);return d<=2?'g':d<=7?'y':'r'};
+/* ---------- càlculs ---------- */
+const T0=()=>dnToday();
+const inWin=(d,w=WIN,off=0)=>d>T0()-w-off&&d<=T0()-off;
+function minIn(r,w=WIN,off=0){let m=0;for(const x of [r.ex,r.su])if(x)for(const d in x.dayMin)if(inWin(+d,w,off))m+=x.dayMin[d];return m}
+function daysOf(r){const s=new Set();for(const x of [r.ex,r.su])if(x)for(const d in x.dayMin)s.add(+d);return s}
+const played=(r,w=WIN)=>[...daysOf(r)].some(d=>inWin(d,w));
+function streak(r){const s=daysOf(r);let d=T0();if(!s.has(d))d--;let n=0;while(s.has(d)){n++;d--}return n}
+const daysSince=t=>t?T0()-dnOf(t):null;
+function alertsOf(r){const A=[],ds=daysSince(r.last);
+ if(!r.last)A.push({lv:'red',ic:'🔒',t:'No ha entrat mai',sub:'Ni a Explora ni a SpeakUp',btn:'Copia avís',act:'never'});
+ else if(ds>7)A.push({lv:'red',ic:'😴',t:`No juga des de fa ${ds} dies`,sub:'Sense activitat a cap joc',btn:'Copia recordatori',act:'remind'});
+ if(r.ex&&r.ex.lowSubj.length){const x=r.ex.lowSubj[0];A.push({lv:'amber',ic:'📉',t:`${x.low} exàmens de ${sj(x.k)[1]} per sota del 50%`,sub:'Explora',btn:'Veure exàmens',act:'profile'})}
+ if(r.su&&r.su.weak.length>=3)A.push({lv:'amber',ic:'🗣️',t:'Li costen: '+r.su.weak.slice(0,3).join(', '),sub:'SpeakUp!',btn:'Veure paraules',act:'profile'});
+ return A}
+const tone=r=>{const a=alertsOf(r);return a.some(x=>x.lv==='red')?'red':a.length?'amber':''};
+const ring=r=>{const d=daysSince(r.last);return d==null?'off':d<=2?'g':d<=7?'y':'r'};
+function when(t){if(!t)return'Mai';const d=daysSince(t),h=new Date(t).toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'});return d<=0?'Avui '+h:d==1?'Ahir '+h:`Fa ${d} dies`}
+const AVC=['#fde68a','#bfdbfe','#fbcfe8','#bbf7d0','#ddd6fe','#fed7aa','#a5f3fc','#e9d5ff'];
+function avatar(r,cls=''){const c=ring(r);if(r.av!=null)return `<span class="av ${cls} ${c}"><img src="../speakup/img/av_${(+r.av||0)%12}.webp" alt=""></span>`;
+ const ini=r.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();let h=0;for(const ch of r.name)h=(h*31+ch.charCodeAt(0))>>>0;
+ return `<span class="av ${cls} ${c}" style="--b:${AVC[h%AVC.length]}"><i>${E(ini)}</i></span>`}
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const fmt=n=>Math.round(n).toLocaleString('ca-ES');
+const WL={7:'Aquesta setmana',28:'Últimes 4 setmanes',3650:'Tot el curs'};
+const DOW=['dg','dl','dt','dc','dj','dv','ds'];
+const dowOf=dn=>DOW[new Date(dn*864e5).getUTCDay()];
 
-function render(denied){const t=dnToday(),n=ROWS.length,act=ROWS.filter(r=>r.act7>0).length,never=ROWS.filter(r=>!r.last).length;
- const rows=[...ROWS].sort(SORT==='last'?(a,b)=>(a.last||0)-(b.last||0):SORT==='act'?(a,b)=>b.act7-a.act7:(a,b)=>a.name.localeCompare(b.name));
- const appUse=APPS.map(A=>({A,n:ROWS.filter(r=>r.a[A.id]&&[...r.a[A.id].days].some(d=>d>t-7)).length}));
- app.innerHTML=`${tabs()}
- <section class="kpis"><div class="k"><b>${n}</b><span>alumnes</span></div><div class="k g"><b>${act}</b><span>han jugat aquesta setmana</span></div>
-  ${appUse.map(x=>`<div class="k" style="--c:${x.A.color}"><b>${x.n}</b><span>${x.A.icon} ${x.A.name} (7 dies)</span></div>`).join('')}
-  <div class="k r"><b>${never}</b><span>encara no han entrat</span></div></section>
- ${denied?'<p class="warn">⚠️ Falten les regles noves de Firebase: encara no es poden veure els resums de SpeakUp.</p>':''}
- <div class="bar"><label>Ordena: <select id="sort"><option value="name">Nom</option><option value="last">Fa més temps que no juga</option><option value="act">Més actius</option></select></label><input id="q" placeholder="Cerca un alumne…"><button id="csv">⬇️ Excel (CSV)</button></div>
- ${n?`<div class="tw"><table><thead><tr><th class="sn">Alumne</th><th>Últim accés</th><th>Dies (7)</th>${APPS.map(A=>`<th colspan="2" class="ah" style="--c:${A.color}">${A.icon} ${A.name}</th>`).join('')}</tr></thead>
- <tbody>${rows.map((r,i)=>`<tr data-i="${ROWS.indexOf(r)}"><td class="sn"><span class="nm"><i class="dot ${dot(r.last)}"></i><b>${E(r.name)}</b></span></td><td>${ago(r.last)}</td><td><div class="wk">${[6,5,4,3,2,1,0].map(k=>`<i class="${r.days.has(t-k)?'on':''}"></i>`).join('')}</div></td>
-  ${APPS.map(A=>{const x=r.a[A.id];return x?x.cells.map(c=>`<td class="ac"><b>${E(c.v)}</b><small>${E(c.l)}</small></td>`).join(''):`<td colspan="2" class="ac none">—</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="loading">Aquesta classe encara no té alumnes que hagin entrat a Explora o SpeakUp.</p>'}
- <p class="muted foot">Punt verd: ha jugat els últims 2 dies · groc: aquesta setmana · vermell: fa més d'una setmana. Toca un alumne per veure'n el detall.</p>`;
- bindTabs();$('#sort').value=SORT;$('#sort').onchange=e=>{SORT=e.target.value;render(denied)};
- $('#q').oninput=e=>{const v=e.target.value.toLowerCase();for(const tr of document.querySelectorAll('tbody tr'))tr.style.display=tr.textContent.toLowerCase().includes(v)?'':'none'};
- for(const tr of document.querySelectorAll('tbody tr'))tr.onclick=()=>detail(ROWS[+tr.dataset.i]);
- $('#csv').onclick=csv}
+/* ---------- barra superior ---------- */
+function topbar(){const ini=ME.name.split(/[\s.]+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+ $('#top').innerHTML=`<div class="brand"><span class="logo">📊</span><b>Ludoteca · Panell de seguiment</b><span class="school">Centre d'Estudis Jaume Balmes</span></div>
+ <div class="tctl">${CLS.length?`<div class="cpills">${CLS.map(c=>`<button data-c="${c.id}" class="${CUR&&c.id===CUR.id?'on':''}">${E(c.name||c.id)}</button>`).join('')}</div>`:''}
+ <label class="per">📅<select id="win">${Object.entries(WL).map(([k,v])=>`<option value="${k}" ${+k===WIN?'selected':''}>${v}</option>`).join('')}</select></label></div>
+ <div class="me"><span class="mav">${E(ini)}</span><span class="mn">${E(ME.name)}<small>${ME.admin?'Administració':CUR?({tutor:'Tutor/a',staff:'Mestre/a',admin:'Administració'})[role(CUR)]:'Mestre/a'}</small></span><button id="out" title="Surt">⎋ Surt</button></div>`;
+ for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>openClass(b.dataset.c);
+ const w=$('#win');if(w)w.onchange=e=>{WIN=+e.target.value;localStorage.setItem('panel.win',WIN);render()};$('#out').onclick=out}
 
-function detail(r){const m=document.createElement('div');m.className='modal';
- m.innerHTML=`<div class="mc"><button class="x" aria-label="Tanca">✕</button><h2>${E(r.name)}</h2><p class="muted">${E(r.email||'')} · últim accés ${ago(r.last)}</p>
- ${APPS.map(A=>{const x=r.a[A.id];return `<section class="da" style="--c:${A.color}"><h3>${A.icon} ${A.name}${x?`<span>${ago(x.last)}${x.min7!=null?` · ${x.min7} min aquesta setmana`:''}</span>`:''}</h3>${x?x.detail():'<p class="muted">Encara no hi ha jugat.</p>'}</section>`}).join('')}</div>`;
- document.body.appendChild(m);const close=()=>m.remove();m.querySelector('.x').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+/* ---------- pantalla de la classe ---------- */
+function render(){topbar();const N=ROWS.length,t=T0(),wl=WIN>365?'aquest curs':WIN==7?'aquesta setmana':'aquestes 4 setmanes';
+ const act=ROWS.filter(r=>played(r)).length,inact=N-act;
+ const avgMin=N?ROWS.reduce((a,r)=>a+minIn(r),0)/N:0,prevMin=N&&WIN<365?ROWS.reduce((a,r)=>a+minIn(r,WIN,WIN),0)/N:0;
+ const trend=prevMin?Math.round((avgMin-prevMin)/prevMin*100):null;
+ const exOk=ROWS.reduce((a,r)=>a+(r.ex?r.ex.temesOk:0),0),exN=ROWS.filter(r=>r.ex).length;
+ const suDone=ROWS.reduce((a,r)=>a+(r.su?r.su.done:0),0),suThree=ROWS.reduce((a,r)=>a+(r.su?r.su.three:0),0),suN=ROWS.filter(r=>r.su).length;
+ const need=Math.max(1,Math.ceil(Math.min(WIN,28)*3/7)),reg=ROWS.filter(r=>[...daysOf(r)].filter(d=>inWin(d,Math.min(WIN,28))).length>=need).length;
+ const AL=ROWS.flatMap(r=>alertsOf(r).map(a=>Object.assign({r},a))).sort((a,b)=>(a.lv==='red'?0:1)-(b.lv==='red'?0:1));
+ const top=[...ROWS].map(r=>({r,m:minIn(r)})).filter(x=>x.m>0).sort((a,b)=>b.m-a.m).slice(0,3);
+ const first=(ME.name||'').split(/[\s.]+/)[0];const hi=new Date().getHours()<14?'Bon dia':'Bona tarda';
+ app.innerHTML=`
+ <section class="hero"><div><h1>${hi}, ${E(first.charAt(0).toUpperCase()+first.slice(1))} 👋 · ${E(CUR.name||'')} ${wl}</h1><p>Resum de l'activitat de la classe a tots els jocs de la Ludoteca</p></div>
+  <div class="hnums"><div><b>${act}<small> / ${N}</small></b><span>han jugat · ${pct(act,N)}% dels alumnes</span></div>
+  <div><b>${fmt(avgMin)}<small> min</small></b><span>de mitjana per alumne${trend!=null?` · <em class="${trend>=0?'up':'down'}">${trend>=0?'▲ +':'▼ '}${trend}%</em> vs període anterior`:''}</span></div>
+  <button class="hpill" data-f="inactive"><i class="pulse"></i>${inact} ${inact==1?'alumne':'alumnes'} sense activitat ⚠</button></div></section>
+ ${DENIED?'<p class="warn">⚠️ Falten les regles noves de Firebase: encara no es poden veure els resums de SpeakUp!</p>':''}
+ <section class="kpis">
+  <div class="kc blue"><span class="ki">🧭</span><div><b>${fmt(exOk)}</b><p>Temes superats a Explora</p><small>Mitjana: ${exN?(exOk/exN).toFixed(1).replace('.',','):0} temes per alumne · ${exN} alumnes hi juguen</small></div></div>
+  <div class="kc purple"><span class="ki">💬</span><div><b>${fmt(suDone)}</b><p>Missions completades a SpeakUp!</p><small>${suThree} amb 3 estrelles · ${suN} alumnes hi juguen</small></div></div>
+  <div class="kc green"><span class="ki">🏆</span><div><b>${pct(reg,N)}%</b><p>Practiquen 3 dies o més per setmana</p><small>${reg} de ${N} alumnes · objectiu: tota la classe</small></div></div></section>
+ <section class="alerts"><h2>Necessiten atenció ${AL.length?`<span class="badge">${AL.length} ${AL.length==1?'alerta':'alertes'}</span>`:''}${AL.length>4?`<button class="more" data-f="help">Veure-les totes →</button>`:''}</h2>
+  ${AL.length?`<div class="agrid">${AL.slice(0,4).map((a,i)=>`<div class="acard ${a.lv}">${avatar(a.r,'lg')}<div class="at"><b>${E(a.r.name)}</b><p>${a.ic} ${E(a.t)}</p><small>${E(a.sub)}</small></div><button data-al="${i}">${E(a.btn)}</button></div>`).join('')}</div>`
+  :`<div class="allok">🎉 Cap alerta: tota la classe està practicant. Bona feina!</div>`}</section>
+ <section class="mid"><div class="card chart"><div class="ch"><h2>📈 Activitat de la classe <small>(minuts per alumne, últims 14 dies)</small></h2><div class="lg2"><i class="b"></i>Explora <i class="p"></i>SpeakUp!</div></div>${chart()}</div>
+  <div class="card stars"><h2>⭐ Estrelles ${WIN==7?'de la setmana':WIN==28?'del mes':'del curs'}</h2>${top.length?`<div class="podium">${[1,0,2].filter(i=>top[i]).map(i=>`<div class="pod p${i+1}">${avatar(top[i].r,'lg')}<span class="medal">${['🥇','🥈','🥉'][i]}</span><b>${E(top[i].r.name.split(' ')[0])}</b><small>${fmt(top[i].m)} min</small></div>`).join('')}</div>`:'<p class="muted">Encara no hi ha activitat en aquest període.</p>'}</div></section>
+ <section class="card tablecard"><div class="tbar"><div class="srch">🔍<input id="q" placeholder="Cerca un alumne…"></div>
+  <div class="fchips">${[['all','Tots',N],['active','Actius',act],['inactive','Inactius',inact],['help','Necessiten ajuda',ROWS.filter(r=>alertsOf(r).length).length]].map(([k,l,n])=>`<button data-f="${k}" class="${FILT===k?'on':''}">${l} <b>${n}</b></button>`).join('')}</div>
+  <button class="xls" id="csv">⬇️ Descarrega Excel</button></div>
+  ${N?table():'<p class="loading">Aquesta classe encara no té alumnes que hagin entrat a Explora o SpeakUp!.</p>'}</section>
+ <footer class="legend"><b>Llegenda:</b><span><i class="lgd g"></i>Actiu (últims 2 dies)</span><span><i class="lgd y"></i>Aquesta setmana</span><span><i class="lgd r"></i>Inactiu (+7 dies)</span><span><i class="lgd off"></i>Mai connectat</span>
+  <b>Jocs:</b><span><i class="sq b"></i>Explora (Català, Castellano, English, Matemàtiques)</span><span><i class="sq p"></i>SpeakUp! (anglès oral)</span><span class="muted">Aviat: El Gran Repte, Biblioteca Màgica, Labs 3D</span></footer>`;
+ for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{FILT=b.dataset.f;render();setTimeout(()=>$('.tablecard').scrollIntoView({behavior:'smooth'}),30)};
+ document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>alertAct(AL[+b.dataset.al]));
+ bindTable()}
+
+function chart(){const t=T0(),D=[...Array(14)].map((_,i)=>t-13+i),N=Math.max(1,ROWS.length);
+ const v=D.map(d=>{let e=0,s=0;for(const r of ROWS){if(r.ex&&r.ex.dayMin[d])e+=r.ex.dayMin[d];if(r.su&&r.su.dayMin[d])s+=r.su.dayMin[d]}return{d,e:e/N,s:s/N}});
+ const mx=Math.max(GOAL*1.6,...v.map(x=>x.e+x.s)),H=170,y=m=>H-m/mx*H;
+ return `<div class="bars" style="--h:${H}px"><span class="goal" style="bottom:${GOAL/mx*H}px"><em>objectiu ${GOAL} min/dia</em></span>
+ ${v.map(x=>`<div class="bc ${x.d===t?'today':''}" title="${dowOf(x.d)}: Explora ${x.e.toFixed(1)} min · SpeakUp ${x.s.toFixed(1)} min"><div class="stk"><i class="p" style="height:${x.s/mx*H}px"></i><i class="b" style="height:${x.e/mx*H}px"></i></div><span>${x.d===t?'Avui':dowOf(x.d)}</span></div>`).join('')}</div>`}
+
+/* ---------- taula ---------- */
+function cols(){return{name:r=>r.name,last:r=>r.last||0,days:r=>minIn(r),temes:r=>r.ex?r.ex.temesOk:-1,mis:r=>r.su?r.su.done:-1,stars:r=>r.su?r.su.stars:-1,min:r=>r.su?r.su.min:-1}}
+function rowsShown(){let R=[...ROWS];if(FILT==='active')R=R.filter(r=>played(r));if(FILT==='inactive')R=R.filter(r=>!played(r));if(FILT==='help')R=R.filter(r=>alertsOf(r).length);
+ const f=cols()[SORT.k];R.sort((a,b)=>{const x=f(a),y=f(b);return(typeof x==='string'?x.localeCompare(y):x-y)*SORT.d});return R}
+function sring(p,c){const r=11,C=2*Math.PI*r;return `<svg viewBox="0 0 28 28" class="sr"><circle cx="14" cy="14" r="${r}" fill="none" stroke="#e8ecf4" stroke-width="4"/><circle cx="14" cy="14" r="${r}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 14 14)"/></svg>`}
+function table(){const t=T0(),R=rowsShown(),best=[...ROWS].sort((a,b)=>minIn(b)-minIn(a))[0];const th=(k,l,cls='')=>`<th class="srt ${cls} ${SORT.k===k?'on':''}" data-s="${k}">${l}${SORT.k===k?(SORT.d>0?' ▲':' ▼'):''}</th>`;
+ return `<div class="tw"><table><thead><tr class="grp"><th colspan="3"></th><th colspan="2" class="gx">🧭 EXPLORA</th><th colspan="3" class="gs">💬 SPEAKUP!</th><th></th></tr>
+ <tr>${th('name','Alumne')}${th('last','Últim accés')}${th('days','Últims 7 dies')}<th class="gxl">Assignatures (temes superats)</th>${th('temes','Temes','gxl')}${th('mis','Missions','gsl')}${th('stars','Estrelles','gsl')}${th('min','Min. parlant','gsl')}<th>Acció</th></tr></thead><tbody>
+ ${R.map(r=>{const tn=tone(r),sk=streak(r);return `<tr class="${tn}" data-u="${r.uid}"><td><div class="nm">${avatar(r)}<b>${E(r.name)}</b>${tn==='red'?'<span class="wi" title="Necessita atenció">⚠️</span>':''}${sk>=5?`<span class="fire" title="${sk} dies seguits">🔥${sk}</span>`:''}${best&&r===best&&minIn(r)>0?'<span title="El més actiu">🏆</span>':''}</div></td>
+  <td class="${!r.last?'never':''}">${when(r.last)}</td>
+  <td><div class="strip">${[6,5,4,3,2,1,0].map(k=>{const d=t-k,e=r.ex&&r.ex.dayMin[d],s=r.su&&r.su.dayMin[d];return `<i class="${e&&s?'bp':e?'b':s?'p':''}" title="${dowOf(d)}${e?' · Explora '+Math.round(r.ex.dayMin[d])+' min':''}${s?' · SpeakUp':''}"></i>`}).join('')}</div></td>
+  <td>${r.ex&&r.ex.subj.length?`<div class="subs">${r.ex.subj.map(x=>`<span class="sb" title="${sj(x.k)[1]}: ${x.ok}/${x.tot} temes${x.lv&&r.ex.course&&x.lv!=r.ex.course?' · treballa a nivell de '+x.lv+'è':''}">${sring(x.pct,sj(x.k)[2])}<em>${sj(x.k)[0]}</em>${x.lv&&r.ex.course&&x.lv!=r.ex.course?`<sup>${x.lv}è</sup>`:''}</span>`).join('')}</div>`:'<span class="none">—</span>'}</td>
+  <td>${r.ex?`<div class="pb"><b>${r.ex.temesOk}/${r.ex.temesTot}</b><span><i style="width:${pct(r.ex.temesOk,r.ex.temesTot)}%"></i></span></div>`:'<span class="none">—</span>'}</td>
+  <td>${r.su?`<div class="pb p"><b>${r.su.done}/${r.su.tot}</b><span><i style="width:${pct(r.su.done,r.su.tot)}%"></i></span></div>`:'<span class="none">—</span>'}</td>
+  <td>${r.su?`<b class="st">${r.su.stars} ⭐</b>`:'<span class="none">—</span>'}</td>
+  <td>${r.su?`<b>${r.su.min}</b> min`:'<span class="none">—</span>'}</td>
+  <td><button class="vp ${tn}">Veure perfil</button></td></tr>`}).join('')}</tbody></table></div>
+  ${R.length?'':'<p class="loading">Cap alumne en aquest filtre.</p>'}`}
+function bindTable(){const q=$('#q');if(q)q.oninput=e=>{const v=e.target.value.toLowerCase();for(const tr of document.querySelectorAll('tbody tr'))tr.style.display=tr.textContent.toLowerCase().includes(v)?'':'none'};
+ for(const th of document.querySelectorAll('th[data-s]'))th.onclick=()=>{const k=th.dataset.s;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:k==='name'?1:-1};const tc=$('.tablecard .tw');tc.outerHTML=table();bindTable()};
+ for(const tr of document.querySelectorAll('tbody tr'))tr.onclick=()=>profile(ROWS.find(r=>r.uid===tr.dataset.u));
+ const c=$('#csv');if(c)c.onclick=csv}
+
+/* ---------- accions de les alertes ---------- */
+function alertAct(a){if(a.act==='profile')return profile(a.r);
+ const nom=a.r.name.split(' ')[0];const txt=a.act==='never'?`Hola! Encara no hem vist en/na ${nom} a la Ludoteca (Explora i SpeakUp!). Pot entrar amb el correu ${a.r.email||'de l\'escola'} i la contrasenya de l'agenda. Gràcies!`
+  :`Hola! Fa ${daysSince(a.r.last)} dies que en/na ${nom} no practica a la Ludoteca (Explora i SpeakUp!). Uns minuts al dia l'ajudaran molt. Gràcies!`;
+ copy(txt,'Avís copiat: enganxa\'l a l\'agenda o al correu.')}
+function copy(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg),()=>{prompt('Copia aquest text:',t)})}
+
+/* ---------- fitxa de l'alumne ---------- */
+function summaryText(r){const nom=r.name.split(' ')[0],ds=[...daysOf(r)].filter(d=>inWin(d,28)).length,out=[];
+ if(!r.last)return `${nom} encara no ha entrat a cap joc de la Ludoteca.`;
+ out.push(`${nom} ha practicat ${ds} ${ds==1?'dia':'dies'} les últimes 4 setmanes (${fmt(minIn(r,28))} min).`);
+ if(r.ex&&r.ex.subj.length){const s=[...r.ex.subj].sort((a,b)=>b.pct-a.pct);const g=s[0],w=s[s.length-1];
+  if(g.pct>0)out.push(`A Explora va millor a ${sj(g.k)[1]} (${g.ok}/${g.tot} temes)`+(w!==g?`; li costa més ${sj(w.k)[1]} (${w.ok}/${w.tot})`:'')+'.');
+  const ad=r.ex.subj.filter(x=>x.lv&&r.ex.course&&x.lv!=r.ex.course);if(ad.length)out.push(`Treballa amb nivell adaptat a ${ad.map(x=>sj(x.k)[1]+' ('+x.lv+'è)').join(', ')}.`);
+  if(r.ex.lowSubj.length)out.push(`Té exàmens per sota del 50% a ${r.ex.lowSubj.map(x=>sj(x.k)[1]).join(', ')}.`)}
+ if(r.su){out.push(`A SpeakUp! ha fet ${r.su.done} de ${r.su.tot} missions (${r.su.stars} ⭐) i ha parlat ${r.su.min} min en anglès.`);if(r.su.weak.length)out.push(`Paraules a repassar: ${r.su.weak.slice(0,5).join(', ')}.`)}
+ return out.join(' ')}
+function heat(r){const t=T0(),start=t-55-((new Date(t*864e5).getUTCDay()+6)%7);const cells=[];
+ for(let d=start;d<=t;d++){const m=(r.ex&&r.ex.dayMin[d]||0)+(r.su&&r.su.dayMin[d]||0);cells.push(`<i class="h${m<=0?0:m<5?1:m<15?2:m<30?3:4}" title="${new Date(d*864e5).toLocaleDateString('ca-ES',{timeZone:'UTC',day:'numeric',month:'short'})}: ${Math.round(m)} min"></i>`)}
+ return `<div class="heat">${cells.join('')}</div><div class="hleg">Menys <i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i> Més</div>`}
+function profile(r){const m=document.createElement('div');m.className='modal';const ds=[...daysOf(r)].filter(d=>inWin(d,28)).length,al=alertsOf(r);
+ m.innerHTML=`<div class="pf"><button class="x" aria-label="Tanca">✕</button>
+ <header class="ph">${avatar(r,'xl')}<div><h2>${E(r.name)}</h2><p>${E(CUR.name||'')} · ${E(r.email||'')}</p><div class="tags"><span class="tag ${ring(r)}">${r.last?'Últim accés: '+when(r.last).toLowerCase():'No ha entrat mai'}</span>${streak(r)>=2?`<span class="tag fire">🔥 ${streak(r)} dies seguits</span>`:''}${al.map(a=>`<span class="tag ${a.lv}">${a.ic} ${E(a.t)}</span>`).join('')}</div></div>
+  <div class="pnum"><b>${ds}</b><span>dies jugats<br>(4 setmanes)</span></div></header>
+ <div class="pgrid"><div class="pmain">
+  <section class="psec"><h3>📅 Activitat (últimes 8 setmanes)</h3>${heat(r)}</section>
+  <section class="psec bl"><h3>🧭 Explora ${r.ex?`<span>${when(r.ex.last)} · ${fmt(minIn(r,7))} min aquesta setmana</span>`:''}</h3>
+   ${r.ex?`<div class="subjc">${r.ex.subj.map(x=>`<div class="sc"><div class="sch">${sring(x.pct,sj(x.k)[2])}<div><b>${sj(x.k)[1]}</b><small>${x.ok} de ${x.tot} temes</small></div>${x.lv&&r.ex.course&&x.lv!=r.ex.course?`<span class="adapt">Nivell ${x.lv}è</span>`:''}</div>
+    <div class="uch">${x.T.map((u,i)=>`<span class="${u.ok?'ok':u.b>0&&u.b<50?'low':u.n?'mid':''}" title="Tema ${i+1}: ${u.n}/12 estacions${u.b?' · examen '+u.b+'%':''}">${i+1}${u.ok?' ✓':u.b?' · '+u.b+'%':''}</span>`).join('')}</div></div>`).join('')}</div>
+    ${r.ex.errs.length?`<h4>Errors recents</h4><ul class="errs">${r.ex.errs.slice(0,5).map(e=>`<li><span class="es" style="--c:${sj(e.s)[2]}">${sj(e.s)[0]}</span><b>${E(e.q)}</b>${e.a?`<small>Resposta correcta: ${E(e.a)}</small>`:''}</li>`).join('')}</ul>`:''}`:'<p class="muted">Encara no hi ha jugat.</p>'}</section>
+  <section class="psec pl"><h3>💬 SpeakUp! ${r.su?`<span>${when(r.su.last)} · ${r.su.min} min parlant en total</span>`:''}</h3>
+   ${r.su?`<div class="sunums"><div><b>${r.su.done}/${r.su.tot}</b><small>missions</small></div><div><b>${r.su.stars} ⭐</b><small>estrelles</small></div><div><b>${r.su.turns}</b><small>respostes</small></div><div><b>${r.su.friends}/4</b><small>amics</small></div></div>
+    ${r.su.worlds.map(w=>`<div class="world"><b>${E(w.name)}</b><div class="uch">${w.m.map(x=>`<span class="${x[2]?'okp':''}">${E(x[1])}${x[2]?' '+'★'.repeat(x[2]):''}</span>`).join('')}</div></div>`).join('')}
+    <div class="album"><span>📒 Àlbum d'adhesius</span><div class="ab"><i style="width:${pct(r.su.stickers,108)}%"></i></div><b>${r.su.stickers}/108</b></div>
+    ${r.su.weak.length?`<h4>Paraules difícils</h4><div class="pills">${r.su.weak.map(w=>`<span>${E(w)}</span>`).join('')}</div>`:''}`:'<p class="muted">Encara no hi ha jugat.</p>'}</section>
+ </div><aside class="pside"><section class="psec tut"><h3>📝 Per a la tutoria</h3><p id="sumtxt">${E(summaryText(r))}</p><button id="cp">📋 Copia per a l'agenda</button><button id="pr">🖨️ Imprimeix informe</button></section></aside></div></div>`;
+ document.body.appendChild(m);document.body.classList.add('noscroll');const close=()=>{m.remove();document.body.classList.remove('noscroll')};
+ m.querySelector('.x').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+ m.querySelector('#cp').onclick=()=>copy(summaryText(r),'Resum copiat.');m.querySelector('#pr').onclick=()=>{document.body.classList.add('printing');window.print();setTimeout(()=>document.body.classList.remove('printing'),500)};
  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k)}})}
 
-function csv(){const head=['Alumne','Correu','Últim accés','Dies actius (7)'];APPS.forEach(A=>A.cellsHead=null);
- const lines=ROWS.map(r=>{const v=[r.name,r.email||'',r.last?new Date(r.last).toLocaleDateString('ca-ES'):'',r.act7];
-  APPS.forEach(A=>{const x=r.a[A.id];(x?x.cells:[{},{}]).forEach((c,i)=>{v.push(c.v!=null?String(c.v).replace(' ⭐',''):'')})});return v});
- APPS.forEach(A=>{const s=ROWS.map(r=>r.a[A.id]).find(Boolean);(s?s.cells:[{l:'1'},{l:'2'}]).forEach(c=>head.push(A.name+' · '+c.l))});
- const txt='﻿'+[head,...lines].map(l=>l.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download=`seguiment_${(CUR.name||CUR.id).replace(/[^\w-]+/g,'_')}.csv`;a.click()}
+/* ---------- Excel ---------- */
+function csv(){const head=['Alumne','Correu','Últim accés','Dies actius (període)','Minuts (període)','Explora: temes superats','Explora: temes totals',...['ca','es','en','ma'].map(k=>'Explora: '+sj(k)[1]),'SpeakUp: missions','SpeakUp: estrelles','SpeakUp: minuts parlant','Alertes'];
+ const L=rowsShown().map(r=>[r.name,r.email||'',r.last?new Date(r.last).toLocaleDateString('ca-ES'):'Mai',[...daysOf(r)].filter(d=>inWin(d)).length,Math.round(minIn(r)),
+  r.ex?r.ex.temesOk:'',r.ex?r.ex.temesTot:'',...['ca','es','en','ma'].map(k=>{const x=r.ex&&r.ex.subj.find(s=>s.k===k);return x?`${x.ok}/${x.tot}`:''}),
+  r.su?r.su.done:'',r.su?r.su.stars:'',r.su?r.su.min:'',alertsOf(r).map(a=>a.t).join(' | ')]);
+ const txt='﻿'+[head,...L].map(l=>l.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download=`seguiment_${(CUR.name||CUR.id).replace(/[^\wÀ-ÿ-]+/g,'_')}.csv`;a.click()}
 
 /* ---------- inici ---------- */
-(async()=>{app.innerHTML='<p class="loading">Carregant…</p>';try{await load()}catch(e){return loginView('No hi ha connexió a internet.')}
+(async()=>{app.innerHTML='<p class="loading"><span class="spin"></span> Carregant…</p>';try{await load()}catch(e){return loginView('No hi ha connexió a internet.')}
  auth.onAuthStateChanged(u=>{if(CREATING)return;if(u&&ME&&ME.email===String(u.email).toLowerCase())return;onUser(u).catch(e=>{console.warn(e);loginView('Error en entrar. Torna-ho a provar.')})})})();

@@ -116,7 +116,7 @@ function startListen(){if(micState=='speaking'&&synth){synth.cancel();setMic('re
   silenceT=setTimeout(()=>{if(micState=='listening'){try{rec.stop()}catch(e){}}},8000)}catch(e){srBroken=true;noMic()}}
 function micHelp(kind){document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
 function stopListen(){if(dict&&micState=='listening'){dict.stop().catch(()=>{})}else if(rec){try{rec.stop()}catch(e){}}}
-function heard(alts){S.sec+=Math.min(30,Math.round((Date.now()-listenStart)/1000));const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
+function heard(alts){(()=>{const d=Math.min(30,Math.round((Date.now()-listenStart)/1000));S.sec+=d;S.secd=S.secd||{};S.secd[today()]=(S.secd[today()]||0)+d})();const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
  if(!a.length){setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2)document.body.classList.remove('hasmic');botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
  window._miss=0;
  setMic('processing');const w=document.getElementById('whoAv');if(w&&T)w.innerHTML=full(T.bud,'think');setTimeout(()=>userSaid(a,'voice'),500)}
