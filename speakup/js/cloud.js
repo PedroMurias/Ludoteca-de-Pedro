@@ -31,7 +31,7 @@ async function schoolSignIn(em,pw){em=String(em||'').trim().toLowerCase();pw=Str
 async function cloudEnter(){const u=fauth.currentUser;if(!u)return;const id='u_'+u.uid;
  let remote=null;try{const d=await cloudDoc(u.uid).get();if(d.exists&&d.data().p)remote=JSON.parse(d.data().p)}catch(e){console.warn(e)}
  const local=DB.profiles[id];
- if(remote&&(!local||(remote._t||0)>=(local._t||0)))DB.profiles[id]=Object.assign(blankP(remote.name,remote.av),remote);
+ if(remote)DB.profiles[id]=Object.assign(blankP(remote.name,remote.av),local?mergeP(local,remote):remote);
  else if(!local){const cur=S&&!S.uid&&S.xp>0?S:null;
   DB.profiles[id]=Object.assign(blankP(firstNameOf(u.email),0),{world:DB.settings.worlds[0]||'w3'});
   if(cur&&await askYes(`<h2>Keep this progress?</h2><p style="margin:0;font-weight:800">This device has <b>${esc(cur.name)}</b>'s progress (${cur.stars} ⭐). Is it yours? Save it in your account?</p>`))
@@ -39,19 +39,42 @@ async function cloudEnter(){const u=fauth.currentUser;if(!u)return;const id='u_'
  Object.assign(DB.profiles[id],{uid:u.uid,email:u.email});useProfile(id);lastPush='';await cloudPush(true);hdr()}
 const askYes=html=>new Promise(res=>modal(`${html}<div style="display:flex;gap:10px;justify-content:center"><button class="btn b" data-y>Yes</button><button class="btn g" data-n>No</button></div>`,(m,close)=>{m.querySelector('[data-y]').onclick=()=>{close();res(true)};m.querySelector('[data-n]').onclick=()=>{close();res(false)}}));
 
-/* Save to the cloud when the progress has changed (checked every 15 s and when the page is hidden). */
-async function cloudPush(force){if(!cloudOn()||!fauth||!fauth.currentUser||fauth.currentUser.uid!==S.uid)return;
- const snap=JSON.stringify(Object.assign({},S,{_t:0}));if(!force&&snap===lastPush)return;
- S._t=Date.now();save();try{await cloudDoc(S.uid).set({p:JSON.stringify(S),t:S._t});lastPush=snap}catch(e){console.warn('cloud save',e)}}
-setInterval(()=>cloudPush(),15000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush()});
+/* ---------- Sync ----------
+   Every change is saved on the device at once and sent to the cloud a few seconds later.
+   Two devices never wipe each other: progress is merged (best stars, all stickers, all days...). */
+function mergeP(a,b){if(!a)return b;if(!b)return a;const nw=(a._t||0)>=(b._t||0)?a:b,old=nw===a?b:a;
+ const m=(x,y,newer)=>{if(Array.isArray(x)||Array.isArray(y)){const out=[...(x||[])];const seen=new Set(out.map(v=>JSON.stringify(v)));for(const v of y||[]){const k=JSON.stringify(v);if(!seen.has(k)){seen.add(k);out.push(v)}}return out}
+  if(typeof x==='number'&&typeof y==='number')return Math.max(x,y);
+  if(x&&y&&typeof x==='object'&&typeof y==='object'){const o={};for(const k of new Set([...Object.keys(x),...Object.keys(y)]))o[k]=k in x&&k in y?m(x[k],y[k],newer):(k in x?x[k]:y[k]);return o}
+  return newer?x:y};
+ const o={};for(const k of new Set([...Object.keys(nw),...Object.keys(old)])){
+  o[k]=['name','av','world','prog','uid','email','_t'].includes(k)?(k in nw?nw[k]:old[k]):(k in nw&&k in old?m(nw[k],old[k],true):(k in nw?nw[k]:old[k]))}
+ return o}
+const snapOf=p=>JSON.stringify(Object.assign({},p,{_t:0}));
+const authed=()=>cloudOn()&&fauth&&fauth.currentUser&&fauth.currentUser.uid===S.uid;
+/* Bring the cloud copy and merge it into this device. Returns true if something new arrived. */
+async function cloudPull(){if(!authed())return false;const uid=S.uid;
+ try{const d=await cloudDoc(uid).get();if(!d.exists||!d.data().p)return false;const r=JSON.parse(d.data().p);
+  if(!S||S.uid!==uid)return false;const before=snapOf(S),merged=mergeP(S,r);
+  for(const k of Object.keys(S))if(!(k in merged))delete S[k];Object.assign(S,merged);
+  const changed=snapOf(S)!==before;if(changed)save(true);return changed}catch(e){console.warn('cloud pull',e);return false}}
+/* Send this device's progress (merged with the cloud first, so nothing from another device is lost). */
+let pushing=null;
+async function cloudPush(force,quick){if(!authed())return;const snap=snapOf(S);if(!force&&snap===lastPush)return;
+ if(pushing)return pushing;
+ pushing=(async()=>{try{if(!quick)await cloudPull();S._t=Date.now();save(true);
+  await cloudDoc(S.uid).set({p:JSON.stringify(S),t:S._t});lastPush=snapOf(S)}catch(e){console.warn('cloud save',e)}finally{pushing=null}})();return pushing}
+let kickT=null;function cloudKick(){if(!cloudOn())return;clearTimeout(kickT);kickT=setTimeout(()=>cloudPush(),3000)}
+setInterval(()=>cloudPush(),20000);
+document.addEventListener('visibilitychange',async()=>{if(!cloudOn())return;
+ if(document.visibilityState==='hidden')cloudPush(false,true);
+ else if(await cloudPull()){hdr();if(!T)route()}});
+window.addEventListener('pagehide',()=>cloudPush(false,true));
 
 /* On opening the app with a school player: reconnect quietly and bring the newest progress from other devices. */
 async function cloudResume(){if(!cloudOn())return;try{await fbLoad()}catch(e){return}
- fauth.onAuthStateChanged(u=>{if(u&&S&&u.uid===S.uid){const id=DB.current;
-  cloudDoc(u.uid).get().then(d=>{if(!d.exists||!d.data().p)return cloudPush(true);const r=JSON.parse(d.data().p);
-   if((r._t||0)>(S._t||0)){DB.profiles[id]=Object.assign(blankP(r.name,r.av),r,{uid:u.uid,email:u.email});useProfile(id);lastPush=JSON.stringify(Object.assign({},S,{_t:0}));hdr();route()}
-   else cloudPush()}).catch(e=>console.warn(e))}})}
+ const un=fauth.onAuthStateChanged(async u=>{un();if(!(u&&S&&u.uid===S.uid))return;
+  const got=await cloudPull();lastPush='';await cloudPush(true);if(got){hdr();if(!T)route()}})}
 
 async function schoolSignOut(){await cloudPush(true);const id=DB.current;try{if(fauth)await fauth.signOut()}catch(e){}
  delete DB.profiles[id];DB.current=null;S=null;save();hdr();location.hash='players';route()}

@@ -45,7 +45,7 @@ let DB={version:2,profiles:{},current:null,settings:{pin:'',worlds:['w3','w1'],c
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.version==2)DB=Object.assign(DB,o,{settings:Object.assign(DB.settings,o.settings||{})});
  else{const v1=JSON.parse(localStorage.getItem(OLDKEY)||'null');if(v1&&v1.name){const id='p'+Date.now();DB.profiles[id]=Object.assign(blankP(v1.name,0),v1,{world:'w1'});delete DB.profiles[id].all;DB.current=id}}}catch(e){}
 let S=DB.current&&DB.profiles[DB.current]||null;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+const save=quiet=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(!quiet&&window.cloudKick)cloudKick()};
 function newProfile(name,av){const id='p'+Date.now()+Math.floor(Math.random()*99);DB.profiles[id]=blankP(name,av);DB.profiles[id].world=DB.settings.worlds[0]||'w3';DB.current=id;S=DB.profiles[id];save();return id}
 function useProfile(id){DB.current=id;S=DB.profiles[id];save()}
 const ST=()=>DB.settings;
