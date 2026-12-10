@@ -56,16 +56,19 @@ async function cloudResume(){if(!cloudOn())return;try{await fbLoad()}catch(e){re
 async function schoolSignOut(){await cloudPush(true);const id=DB.current;try{if(fauth)await fauth.signOut()}catch(e){}
  delete DB.profiles[id];DB.current=null;S=null;save();hdr();location.hash='players';route()}
 
-/* Login window */
-function askLogin(pre){modal(`${full('emma','idle')}<h2>Log in with your school account</h2><p style="margin:0;font-weight:800">The same email and password as in Explora.</p>
- <form id="lf" style="display:grid;gap:10px;width:100%"><input id="lem" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="username" placeholder="nom.cognom@${SCHOOL}" aria-label="School email"><div style="position:relative"><input id="lpw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" style="width:100%"><button type="button" id="leye" aria-label="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;cursor:pointer">👁️</button></div>
- <p class="lerr" style="margin:0;color:#d92d20;font-weight:800;min-height:1.2em"></p><button class="btn">Log in ${ARROW}</button></form><button class="seeall" data-x>Cancel</button>`,(m,close)=>{
- const em=m.querySelector('#lem'),pw=m.querySelector('#lpw'),er=m.querySelector('.lerr'),bt=m.querySelector('#lf .btn');if(pre){em.value=pre;pw.focus()}else em.focus();
- m.querySelector('#leye').onclick=()=>{pw.type=pw.type==='password'?'text':'password'};m.querySelector('[data-x]').onclick=close;
- m.querySelector('#lf').onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;bt.textContent='Logging in…';
-  const r=await schoolSignIn(em.value,pw.value);if(r){er.textContent=r;bt.disabled=false;bt.innerHTML='Log in '+ARROW;return}
-  close();await cloudEnter();const fresh=!S.xp&&!S.turns;toast('Hi, '+S.name+'! Your progress is saved in your account.');
-  if(fresh)pickAvatar(S.name,av=>{S.av=av;save();hdr();firstHello()});else location.hash='home',route()}})}
+/* Login form (used on the welcome page and in a pop-up) */
+const loginForm=()=>`<form class="lform" autocomplete="on"><input class="lem" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="username" placeholder="School email" aria-label="School email">
+ <div class="pww"><input class="lpw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button type="button" class="leye" aria-label="Show password"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+ <p class="lerr"></p><button class="btn lbtn">Log in</button></form>`;
+function bindLogin(root,pre,done){const em=root.querySelector('.lem'),pw=root.querySelector('.lpw'),er=root.querySelector('.lerr'),bt=root.querySelector('.lbtn');
+ if(pre){em.value=pre;pw.focus()}else if(matchMedia('(pointer:fine)').matches)em.focus();
+ root.querySelector('.leye').onclick=()=>{pw.type=pw.type==='password'?'text':'password'};
+ root.querySelector('.lform').onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;bt.textContent='Logging in…';
+  const r=await schoolSignIn(em.value,pw.value);if(r){er.textContent=r;bt.disabled=false;bt.textContent='Log in';return}
+  if(done)done();document.body.classList.remove('gate');await cloudEnter();const fresh=!S.xp&&!S.turns;toast('Hi, '+S.name+'! Your progress is saved in your account.');
+  if(fresh)pickAvatar(S.name,av=>{S.av=av;save();hdr();firstHello()});else{location.hash='home';route()}}}
+function askLogin(pre){modal(`<img class="gbag" src="img/login_bag.webp" alt=""><h2>Log in with your school account</h2>${loginForm()}<small class="lnote">The same email and password as in Explora</small><button class="seeall" data-x>Cancel</button>`,(m,close)=>{
+ m.querySelector('.card').classList.add('lcard');m.querySelector('[data-x]').onclick=close;bindLogin(m,pre,close)})}
 
 /* Tapping a school player on the players screen */
 async function openSchoolPlayer(id){const p=DB.profiles[id];try{await fbLoad()}catch(e){}

@@ -103,15 +103,16 @@ function unpackP(c){const o=JSON.parse(decodeURIComponent(escape(atob(c.trim()))
 function showCode(){const c=packP(S);modal(`<h2>Save my progress</h2><p style="margin:0;font-weight:800">Copy this code (or take a photo of it). On another device, choose <b>“I have a code”</b>.</p><textarea readonly class="code">${c}</textarea><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn b" data-c>Copy</button><button class="btn g" data-x>Close</button></div>`,(m,close)=>{m.querySelector('[data-x]').onclick=close;m.querySelector('[data-c]').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(c);toast('Copied!')}})}
 
 /* ---------- Players & welcome ---------- */
-function renderPlayers(){const ps=Object.entries(DB.profiles);
- app.innerHTML=`<section class="frame page welcome"><div class="wl">${full('arthur','idle')}</div><div class="wr">
-  <h1>${ps.length?'Who is playing?':'Welcome to SpeakUp!'}</h1>
-  ${ps.length?`<div class="players">${ps.map(([id,p])=>`<button data-p="${id}">${pav(p,'pav lg')}<b>${esc(p.name)}${p.uid?' ☁️':''}</b><span>${STARI}${p.stars}</span></button>`).join('')}</div>`
-  :`<p class="lead">Hi! I'm Arthur. Let's travel and speak English together!</p>`}
-  <button class="schoolbtn" id="school"><span>🎒</span><b>Log in with your school account<small>The same email and password as in Explora</small></b></button></div></section>`;
- for(const b of app.querySelectorAll('[data-p]'))b.onclick=()=>{const id=b.dataset.p;if(DB.profiles[id].uid)return openSchoolPlayer(id);useProfile(id);hdr();location.hash='home'};
- document.getElementById('school').onclick=()=>askLogin();
- for(const b of app.querySelectorAll('[data-new]'))b.onclick=askName}
+function renderPlayers(){const ps=Object.entries(DB.profiles);document.body.classList.add('gate');
+ const L=[['S','#3b82f6'],['p','#8b5cf6'],['e','#f97316'],['a','#f5b400'],['k','#14b8a6'],['U','#ef4444'],['p','#ec4899'],['!','#f5b400']];
+ app.innerHTML=`<section class="gatepg">
+  <h1 class="glogo" aria-label="SpeakUp!">${L.map(([c,col])=>`<span style="color:${col}">${c}</span>`).join('')}</h1>
+  <div class="gleft"><img class="gill" src="img/login_kids.webp" alt="Arthur, Emma, Ben and Lily say hello"><h2>Welcome to SpeakUp!</h2><p>Talk, play and travel in English!</p></div>
+  <div class="gbox">${ps.length?`<div class="gwho"><b>Continue as</b><div>${ps.map(([id,p])=>`<button data-p="${id}">${pav(p,'pav sm')}<span>${esc(p.name)}</span><i>${STARI}${p.stars}</i></button>`).join('')}</div><em>or</em></div>`:''}
+   <img class="gbag" src="img/login_bag.webp" alt=""><h2>Log in with your school account</h2>${loginForm()}<small class="lnote">The same email and password as in Explora</small></div>
+ </section>`;
+ for(const b of app.querySelectorAll('[data-p]'))b.onclick=()=>{const id=b.dataset.p;if(DB.profiles[id].uid)return openSchoolPlayer(id);useProfile(id);hdr();location.hash='home';route()};
+ bindLogin(app.querySelector('.gbox'))}
 function pickAvatar(name,done){modal(`<h2>Choose your avatar</h2><div class="avgrid">${Array.from({length:NAV},(_,i)=>`<button data-a="${i}"><img src="img/av_${i}.webp" alt="Avatar ${i+1}"></button>`).join('')}</div>`,(m,close)=>{for(const b of m.querySelectorAll('[data-a]'))b.onclick=()=>{close();done(+b.dataset.a)}})}
 function askName(){modal(`${full('arthur','idle')}<h2>Hi! I'm Arthur.</h2><p style="margin:0;font-weight:800">What's your first name?</p><form id="nf" style="display:grid;gap:12px;width:100%"><input id="nin" maxlength="20" aria-label="Your first name" autocomplete="off"><button class="btn">Next ${ARROW}</button></form><p class="note" style="margin:0">Only your first name. It stays on this device.</p>`,(m,close)=>{const i=m.querySelector('#nin');i.focus();m.querySelector('#nf').onsubmit=e=>{e.preventDefault();const v=i.value.trim().slice(0,20);if(!v)return;close();pickAvatar(v,av=>{newProfile(cap(v),av);hdr();firstHello()})}})}
 function firstHello(){app.innerHTML=`<section class="frame page welcome"><div class="wl">${full('arthur','talk')}</div><div class="wr"><h1>Nice to meet you, ${esc(S.name)}!</h1>
@@ -159,7 +160,7 @@ function renderTeacher(){const st=ST();
  document.getElementById('rep').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write(`<title>SpeakUp! report</title><style>body{font:14px sans-serif;padding:20px}td,th{border:1px solid #ccc;padding:4px 8px}table{border-collapse:collapse}</style><h1>SpeakUp! · ${today()}</h1><table><tr><th>Name</th><th>Stars</th><th>Minutes</th><th>Answers</th>${WORLDS.flatMap(x=>x.missions).map(m=>`<th>${esc(m.place||m.title)}</th>`).join('')}</tr>${ps.map(([id,p])=>`<tr><td>${esc(p.name)}</td><td>${p.stars}</td><td>${Math.floor(p.sec/60)}</td><td>${p.turns}</td>${WORLDS.flatMap(x=>x.missions).map(m=>`<td>${p.done[m.id]?'★'.repeat(p.done[m.id]):''}</td>`).join('')}</tr>`).join('')}</table>`);w.document.close();w.print()}}
 
 /* ---------- Router ---------- */
-function route(){for(const m of document.querySelectorAll('.modal'))m.remove();clearInterval(callTimer);lips(null,false);if(synth)synth.cancel();if(micState=='listening')stopListen();micState='ready';if(T&&!T.first){T=null}document.body.classList.remove('playing');
+function route(){document.body.classList.remove('gate');for(const m of document.querySelectorAll('.modal'))m.remove();clearInterval(callTimer);lips(null,false);if(synth)synth.cancel();if(micState=='listening')stopListen();micState='ready';if(T&&!T.first){T=null}document.body.classList.remove('playing');
  const h=decodeURIComponent((location.hash||'#home').slice(1));
  if(h=='teacher'){nav('');renderTeacher();return}
  if(!S||h=='players'){nav('');renderPlayers();return}
