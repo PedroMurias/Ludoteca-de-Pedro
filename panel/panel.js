@@ -99,13 +99,18 @@ function shell(body,top){const ini=(ME.name||'').split(/[\s.]+/).map(w=>w[0]).sl
  document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{APPF=b.dataset.app;localStorage.setItem('panel.app',APPF);if(SUBJ_SEL&&!subsV().includes(SUBJ_SEL))SUBJ_SEL=null;route()});
  const bk=$('#back');if(bk)bk.onclick=()=>{if(NAVN>0){NAVN-=2;history.back()}else go('resum')};$('#out').onclick=out;
  for(const b of document.querySelectorAll('[data-per]'))b.onclick=()=>{PER=+b.dataset.per;localStorage.setItem('panel.per',PER);route()};
+ const ob=$('#ordb');if(ob)ob.onclick=()=>{ORD=ORD==='asc'?'desc':'asc';try{localStorage.setItem('panel.ord',ORD)}catch(x){}const y=scrollY;route();setTimeout(()=>scrollTo(0,y),60)};
  const q=$('#srch');if(q){q.oninput=()=>{const v=q.value.toLowerCase().trim();const box=$('#srchres');const L=v?ROWS.filter(r=>r.name.toLowerCase().includes(v)).slice(0,8):[];
   box.innerHTML=L.map(r=>`<a href="#alumne/${encodeURIComponent(r.uid)}">${avatar(r,'sm')}${E(r.name)}</a>`).join('');box.hidden=!L.length}}}
 function topbar(title,sub){return `<div class="top">${backBtn()}<div><h1>${title}</h1><p>${sub}</p></div>
- <div class="seg">${PERS.map(([d,l])=>`<button data-per="${d}" class="${PER===d?'on':''}">${l}</button>`).join('')}</div>
+ ${ordBtn()}<div class="seg">${PERS.map(([d,l])=>`<button data-per="${d}" class="${PER===d?'on':''}">${l}</button>`).join('')}</div>
  <div class="srchw"><input id="srch" placeholder="🔍 Cerca un alumne…" autocomplete="off"><div id="srchres" class="srchres" hidden></div></div></div>`}
 const perTxt=()=>({7:'aquesta setmana',30:'aquest mes',91:'aquest trimestre',3650:'aquest curs'})[PER];
 
+/* ---------- ordre de notes: pitjor primer (asc) o millor primer (desc) ---------- */
+let ORD=(()=>{try{return localStorage.getItem('panel.ord')||'asc'}catch(e){return'asc'}})();
+const cmpA=f=>(a,b)=>{const x=f(a),y=f(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return ORD==='asc'?x-y:y-x};
+const ordBtn=()=>`<button class="ordb" id="ordb" title="Canvia l'ordre de totes les notes i percentatges">${ORD==='asc'?'⬆️ Pitjor primer':'⬇️ Millor primer'}</button>`;
 /* ---------- utilitats de presentació ---------- */
 const AVC=['#fde68a','#bfdbfe','#fbcfe8','#bbf7d0','#ddd6fe','#fed7aa','#a5f3fc','#e9d5ff'];
 const ini=n=>String(n).split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
@@ -158,8 +163,8 @@ function viewResum(){VIEW='resum';const t=dnToday(),a=t-PER+1,N=ROWS.length,act=
   <div class="k"><span class="ic" style="background:#fef3c7">⏱️</span><div><b>${Math.round(min)}<small> min</small></b><p>mitjana per alumne</p>${trend(min,pmin,' min')}</div></div>
   ${APPF==='ex'?(()=>{const R=ROWS.filter(r=>Object.keys(r.tm).length);const tt=R.reduce((a,r)=>a+Object.values(r.tm).reduce((b,T)=>b+T.filter(x=>x.ok).length,0),0);return `<div class="k"><span class="ic" style="background:#e0edff">📘</span><div><b>${tt}</b><p>temes superats a Explora</p><em class="mu">${R.length} alumnes hi juguen</em></div></div>`})():`<div class="k"><span class="ic" style="background:#ede9fe">🗣️</span><div><b>${mis}</b><p>missions orals fetes (SpeakUp)</p><em class="mu">${ROWS.filter(r=>r.su).length} alumnes hi juguen</em></div></div>`}</section>
  <section class="g2">
-  <div class="card"><h2>🎯 Què cal repassar a classe <small>continguts amb menys encerts</small></h2>
-   ${W.length?W.slice(0,5).map(w=>`<a class="q" href="#assignatures/${w.sj}">${sjb(w.sj)}<div><b>${E(w.name)}</b><small>${w.top?'Error típic: '+E(w.top.q)+(w.top.n>1?` (${w.top.n} cops)`:''):sj(w.sj)[1]}</small></div>${bar(w.acc)}<div class="qr"><span style="color:${pcol(w.acc)}">${w.acc}%</span><small>${w.low.length} alumne${w.low.length==1?'':'s'}</small></div></a>`).join(''):'<p class="muted">Encara no hi ha prou respostes per saber què costa.</p>'}</div>
+  <div class="card"><h2>🎯 ${ORD==='asc'?'Què cal repassar a classe':'Continguts que van millor'} <small>${ORD==='asc'?'continguts amb menys encerts':'continguts amb més encerts'}</small></h2>
+   ${W.length?W.slice().sort(cmpA(w=>w.acc)).slice(0,5).map(w=>`<a class="q" href="#assignatures/${w.sj}">${sjb(w.sj)}<div><b>${E(w.name)}</b><small>${w.top?'Error típic: '+E(w.top.q)+(w.top.n>1?` (${w.top.n} cops)`:''):sj(w.sj)[1]}</small></div>${bar(w.acc)}<div class="qr"><span style="color:${pcol(w.acc)}">${w.acc}%</span><small>${w.low.length} alumne${w.low.length==1?'':'s'}</small></div></a>`).join(''):'<p class="muted">Encara no hi ha prou respostes per saber què costa.</p>'}</div>
   <div class="card"><h2>👥 Grups per atendre <small>toca un grup per veure què fer</small></h2>
    ${groups.length?groups.map((g,i)=>`<button class="grp ${g.cls}" data-gi="${i}"><div><b>${E(g.t)}</b><small>${g.L.length} alumne${g.L.length==1?'':'s'}: ${E(g.L.slice(0,6).map(r=>r.name.split(' ')[0]).join(', '))}${g.L.length>6?` +${g.L.length-6}`:''}${g.sub?' · '+g.sub:''}</small></div><span class="gar">Veure →</span></button>`).join(''):'<div class="allok">🎉 Cap grup per atendre ara mateix.</div>'}</div></section>
  <section class="card" id="lvcard">${lvCard()}</section>
@@ -177,7 +182,7 @@ async function groupDetail(g){const m=document.createElement('div');m.className=
  const first=r=>r.name.split(' ')[0];
  if(g.kind==='reforc'){const w=g.w,isOral=w.sj==='oral',k=w.sj;const sk=isOral?w.id.split('|')[1]:null;const tip=isOral?(TIPS_SU[sk]||TIPS_SU.talk):tipFor(k,w.c);
   const avgAll=w.acc;const accOf=r=>{const x=r.subj[k];if(!x)return null;if(isOral){const s=(x.skills||[]).find(s=>s.k===sk);return s?s.a:null}const c=(x.comps||[]).find(c=>c.c===w.c);return c?c.a:null};
-  stuRows=g.L.slice().sort((a,b)=>(accOf(a)??0)-(accOf(b)??0)).map(r=>`<a class="gs" href="#alumne/${encodeURIComponent(r.uid)}">${avatar(r,'sm')}<span>${E(r.name)}</span>${bar(accOf(r))}<b style="color:${pcol(accOf(r))}">${accOf(r)??'—'}%</b></a>`).join('');
+  stuRows=g.L.slice().sort(cmpA(accOf)).map(r=>`<a class="gs" href="#alumne/${encodeURIComponent(r.uid)}">${avatar(r,'sm')}<span>${E(r.name)}</span>${bar(accOf(r))}<b style="color:${pcol(accOf(r))}">${accOf(r)??'—'}%</b></a>`).join('');
   // exemples per treballar
   let ex=[];if(!isOral){const b=await bankFor(+(CUR.course||g.L[0].course||0),k);if(b){const cand=[];b.temes.forEach((T,ti)=>T.st.forEach(st=>{if(st.c===w.c)st.ex.forEach(e=>{if(e.q&&e.a!=null&&String(e.q).length<140)cand.push({...e,T:ti+1,n:st.n})})}));
    const cur=Math.min(...g.L.map(r=>{const x=r.subj[k];return x&&x.cur>=0?x.cur+1:99}));ex=cand.filter(e=>e.T<=Math.max(cur,1)+1).slice(-40);for(let i=ex.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ex[i],ex[j]]=[ex[j],ex[i]]}ex=ex.slice(0,4);g._ex=cand.filter(e=>e.T<=Math.max(cur,1)+1)}}
@@ -233,7 +238,7 @@ function lvCard(){const SV=subsV().filter(k=>ROWS.some(r=>r.subj[k]&&r.subj[k].l
  const avgOf=k=>{const L=ROWS.map(r=>r.subj[k]&&r.subj[k].acc).filter(x=>x!=null);return L.length?Math.round(L.reduce((a,b)=>a+b,0)/L.length):null};
  const rows=SV.map(k=>{const c={AE:0,AN:0,AS:0,NA:0};let m=0;ROWS.forEach(r=>{const x=r.subj[k];if(x&&x.lvl){c[x.lvl]++;m++}});const av=avgOf(k);
   return `<button class="lv ${k===LVSJ?'on':''}" data-lsj="${k}"><span>${sj(k)[1]}</span><div class="stack">${['AE','AN','AS','NA'].map(l=>c[l]?`<i data-llv="${l}" data-lsj2="${k}" class="${k===LVSJ&&LVLV===l?'sel':''}" style="width:${c[l]/m*100}%;background:${LVC(l)[2]};color:${LVC(l)[3]}" title="${c[l]} alumnes en ${l}">${c[l]}</i>`:'').join('')}</div><b>${levelOf(av)||'—'}</b></button>`}).join('');
- const k=LVSJ;let L=ROWS.filter(r=>r.subj[k]&&r.subj[k].acc!=null);if(LVLV)L=L.filter(r=>r.subj[k].lvl===LVLV);L.sort((a,b)=>a.subj[k].acc-b.subj[k].acc);
+ const k=LVSJ;let L=ROWS.filter(r=>r.subj[k]&&r.subj[k].acc!=null);if(LVLV)L=L.filter(r=>r.subj[k].lvl===LVLV);L.sort(cmpA(r=>r.subj[k].acc));
  const stu=LVSTU&&ROWS.find(r=>r.uid===LVSTU);
  const list=L.map(r=>{const x=r.subj[k],tr=trendTxt(x);return `<button class="sb ${stu===r?'on':''}" data-lst="${E(r.uid)}"><span class="snm">${avatar(r,'sm')}${E(r.name)}</span><div class="sbar"><i style="width:${x.acc}%;background:${LVC(x.lvl)[2]}"></i><u style="left:55%"></u><u style="left:70%"></u><u style="left:85%"></u></div><b style="color:${pcol(x.acc)}">${x.acc}%</b><span style="color:${tr.c}">${tr.s}</span></button>`}).join('');
  const det=stu?(()=>{const al=alertsOf(stu);return `<div class="sdet"><div class="nm">${avatar(stu)}<div><b>${E(stu.name)}</b><small>últim accés ${when(lst(stu))}</small></div></div>
@@ -271,7 +276,7 @@ async function viewAssig(){VIEW='assignatures';const subs=subsV();if(!SUBJ_SEL||
   unitsHTML=`<div class="card"><h2>📘 Temes del llibre <small>% de la classe que l'ha superat · nota mitjana de l'examen</small></h2><div class="units">${U.map((u,i)=>`<div class="u ${u.started?'':'lock'}">${uring(u.p,u.ex!=null&&u.ex<55?'#ef4444':sj(k)[2])}<b>T${i+1} ${E(u.t)}</b><small>${u.started?(u.ex!=null?'examen '+u.ex+'%':'en curs'):'sense començar'}</small></div>`).join('')||'<p class="muted">Encara no hi ha temes.</p>'}</div></div>`;
   const tt=R.reduce((a,r)=>a+r.subj[k].temesOk,0);kp3=`<b>${R.length?(tt/R.length).toFixed(1).replace('.',','):0}<small>/${nT||'—'}</small></b><p>temes superats (mitjana)</p>`}
  // alumnes
- const rows=[...R].filter(r=>passF(r,k)).sort((a,b)=>(a.subj[k].acc??999)-(b.subj[k].acc??999));
+ const rows=[...R].filter(r=>passF(r,k)).sort(cmpA(r=>r.subj[k].acc));
  const weakOf=r=>{const x=r.subj[k];if(k==='oral'){const s=(x.skills||[]).filter(s=>s.a!=null).sort((a,b)=>a.a-b.a)[0];return s?s.name.split(' (')[0]:'—'}const c=(x.comps||[]).filter(c=>c.a!=null).sort((a,b)=>a.a-b.a)[0];return c&&c.a<85?compName(c.c):'—'};
  const W=weakItems().filter(w=>w.sj===k);
  // errors més repetits
@@ -289,8 +294,8 @@ async function viewAssig(){VIEW='assignatures';const subs=subsV();if(!SUBJ_SEL||
   <div class="card"><h2>👧 Alumnes a ${sj(k)[1]} <small>${rows.length} de ${R.length} · primer qui necessita ajuda</small></h2>${filterBar(k)}
    ${rows.length?`<div class="tw"><table class="tb"><thead><tr><th>Alumne</th><th>Nivell</th><th>Encerts</th><th>${k==='oral'?'Missions':'Temes'}</th><th>On més falla</th><th>Tend.</th></tr></thead><tbody>
    ${rows.map(r=>{const x=r.subj[k],tr=trendTxt(x);return `<tr class="${x.lvl==='NA'?'r':x.lvl==='AS'?'a':''}" data-u="${E(r.uid)}"><td><div class="nm">${avatar(r,'sm')}<b>${E(r.name)}</b></div></td><td>${chip(x.lvl)}${x.adapt?`<sup class="ad">${x.adapt}è</sup>`:''}</td><td><span class="mini"><i style="width:${x.acc||0}%;background:${sj(k)[2]}"></i></span>${x.acc==null?'—':x.acc+'%'}</td><td>${k==='oral'?x.done+'/'+x.tot:x.temesOk+'/'+x.temesTot}</td><td class="mu">${E(weakOf(r))}</td><td style="color:${tr.c};font-size:17px">${tr.s}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Cap alumne té dades en aquesta assignatura.</p>'}</div>
-  <div class="card"><h2>🧩 Continguts que costen <small>tota la classe</small></h2>
-   ${W.length?W.slice(0,5).map(w=>`<div class="cont"><div class="h"><span>${E(w.name.replace('EN oral · ',''))}</span><span style="color:${pcol(w.acc)}">${w.acc}%</span></div><small>${w.low.length} alumne${w.low.length==1?'':'s'} per sota del 55%</small>${bar(w.acc)}</div>`).join(''):'<p class="muted">Encara no hi ha prou respostes.</p>'}
+  <div class="card"><h2>🧩 ${ORD==='asc'?'Continguts que costen':'Continguts que van millor'} <small>tota la classe</small></h2>
+   ${W.length?W.slice().sort(cmpA(w=>w.acc)).slice(0,5).map(w=>`<div class="cont"><div class="h"><span>${E(w.name.replace('EN oral · ',''))}</span><span style="color:${pcol(w.acc)}">${w.acc}%</span></div><small>${w.low.length} alumne${w.low.length==1?'':'s'} per sota del 55%</small>${bar(w.acc)}</div>`).join(''):'<p class="muted">Encara no hi ha prou respostes.</p>'}
    <h3>❌ Errors més repetits</h3>
    ${EL.length?EL.map(e=>`<div class="errq">«${E(e.q)}» → <b class="ok">${E(e.a)}</b><small>${e.who.size} alumne${e.who.size>1?'s':''}: ${E([...e.who].slice(0,5).join(', '))}${k==='oral'?'':' · '+E(compName(e.c||'gen'))}</small></div>`).join(''):'<p class="muted">Cap error recent.</p>'}</div></section>`,
  topbar('Assignatures',`${E(CUR.name)} · Explora i SpeakUp!`));
@@ -325,16 +330,17 @@ function wireFilter(redraw){document.querySelectorAll('[data-fs]').forEach(b=>b.
 let ASORT='need';
 function viewAlumnes(){VIEW='alumnes';const t=dnToday();const subs=subsV();
  const score=r=>alertsOf(r).reduce((a,x)=>a+(x.lv==='red'?3:x.lv==='grey'?4:1),0);
- const L=[...ROWS].filter(r=>passF(r)).sort(ASORT==='need'?(a,b)=>score(b)-score(a)||a.name.localeCompare(b.name):ASORT==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>(b.last||0)-(a.last||0));
- shell(`<div class="card"><div class="tbar"><h2>👧 Alumnes de ${E(CUR.name)} <small>${L.length} de ${ROWS.length}</small></h2><div class="seg sm">${[['need','Necessiten ajuda'],['name','Nom'],['last','Últim accés']].map(([k,l])=>`<button data-s="${k}" class="${ASORT===k?'on':''}">${l}</button>`).join('')}</div><button class="ghost" id="csv">⬇️ Excel</button></div>${filterBar()}
- ${L.length?'':'<p class="muted">Cap alumne amb aquests filtres.</p>'}<div class="tw"><table class="tb"><thead><tr><th>Alumne</th><th>Últim accés</th><th>Setmana</th>${subs.map(k=>`<th class="c">${sj(k)[0]}</th>`).join('')}<th>Avisos</th></tr></thead><tbody>
+ const avg=r=>{const v=subs.map(k=>r.subj[k]&&r.subj[k].acc).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+ const L=[...ROWS].filter(r=>passF(r)).sort(ASORT==='nota'?cmpA(avg):ASORT.startsWith('s:')?cmpA(r=>r.subj[ASORT.slice(2)]&&r.subj[ASORT.slice(2)].acc):ASORT==='need'?(a,b)=>score(b)-score(a)||a.name.localeCompare(b.name):ASORT==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>(b.last||0)-(a.last||0));
+ shell(`<div class="card"><div class="tbar"><h2>👧 Alumnes de ${E(CUR.name)} <small>${L.length} de ${ROWS.length}</small></h2><div class="seg sm">${[['need','Necessiten ajuda'],['nota','Nota mitjana'],['name','Nom'],['last','Últim accés']].map(([k,l])=>`<button data-s="${k}" class="${ASORT===k?'on':''}">${l}</button>`).join('')}</div><button class="ghost" id="csv">⬇️ Excel</button></div>${filterBar()}
+ ${L.length?'':'<p class="muted">Cap alumne amb aquests filtres.</p>'}<div class="tw"><table class="tb"><thead><tr><th>Alumne</th><th>Últim accés</th><th>Setmana</th><th class="c">Mitjana</th>${subs.map(k=>`<th class="c sth ${ASORT==='s:'+k?'on':''}" data-s="s:${k}" title="Ordena per ${E(sj(k)[1])}">${sj(k)[0]} ${ASORT==='s:'+k?(ORD==='asc'?'↑':'↓'):'⇅'}</th>`).join('')}<th>Avisos</th></tr></thead><tbody>
  ${L.map(r=>{const al=alertsOf(r);return `<tr data-u="${E(r.uid)}" class="${al.some(a=>a.lv==='red'||a.lv==='grey')?'r':al.length?'a':''}"><td><div class="nm">${avatar(r,'sm')}<b>${E(r.name)}</b></div></td><td class="mu">${when(lst(r))}</td>
-  <td><div class="dots7">${[6,5,4,3,2,1,0].map(k=>{const e=APPF!=='su'&&r.exMin[t-k],u=APPF!=='ex'&&r.suMin[t-k];return `<i class="${e&&u?'bp':e?'b':u?'p':''}" title="${dow(t-k)}"></i>`}).join('')}</div><small class="mu">${Math.round(mIn(r,t-6,t))} min</small></td>
-  ${subs.map(k=>{const x=r.subj[k];const tr=trendTxt(x);return `<td class="c">${x?chip(x.lvl)+`<span style="color:${tr.c}"> ${tr.s==='→'?'':tr.s}</span>`:'<span class="mu">—</span>'}</td>`}).join('')}
+  <td><div class="dots7">${[6,5,4,3,2,1,0].map(k=>{const e=APPF!=='su'&&r.exMin[t-k],u=APPF!=='ex'&&r.suMin[t-k];return `<i class="${e&&u?'bp':e?'b':u?'p':''}" title="${dow(t-k)}"></i>`}).join('')}</div><small class="mu">${Math.round(mIn(r,t-6,t))} min</small></td><td class="c"><b style="color:${pcol(avg(r))}">${avg(r)??'—'}${avg(r)!=null?'%':''}</b></td>
+  ${subs.map(k=>{const x=r.subj[k];const tr=trendTxt(x);return `<td class="c">${x?chip(x.lvl)+(x.acc!=null?`<small class="pc">${x.acc}%</small>`:'')+`<span style="color:${tr.c}"> ${tr.s==='→'?'':tr.s}</span>`:'<span class="mu">—</span>'}</td>`}).join('')}
   <td class="mu sm">${E(al.slice(0,2).map(a=>a.t).join(' · '))}</td></tr>`}).join('')}</tbody></table></div>
  <div class="lg"><span><i style="background:#2563eb"></i>Explora</span><span><i style="background:#8b5cf6"></i>SpeakUp</span><span><i style="background:linear-gradient(135deg,#2563eb 50%,#8b5cf6 50%)"></i>tots dos</span><span>· nivell: AE ≥85% · AN 70–84% · AS 55–69% · NA &lt;55% · fletxa = tendència</span></div></div>`,
  topbar('Alumnes',`${E(CUR.name)} · ${ROWS.length} alumnes`));
- document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ASORT=b.dataset.s;viewAlumnes()});
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(ASORT===b.dataset.s&&ASORT.startsWith('s:')){ORD=ORD==='asc'?'desc':'asc';try{localStorage.setItem('panel.ord',ORD)}catch(x){}}ASORT=b.dataset.s;viewAlumnes()});
  document.querySelectorAll('tr[data-u]').forEach(tr=>tr.onclick=()=>go('alumne/'+encodeURIComponent(tr.dataset.u)));$('#csv').onclick=csv;wireFilter(viewAlumnes)}
 function csv(){const subs=subsV();const head=['Alumne','Correu','Últim accés','Minuts (7 dies)',...subs.flatMap(k=>[sj(k)[1]+' nivell',sj(k)[1]+' encerts %']),'Avisos'];const t=dnToday();
  const L=ROWS.filter(r=>passF(r)).map(r=>[r.name,r.email,lst(r)?new Date(lst(r)).toLocaleDateString('ca-ES'):'Mai',Math.round(mIn(r,t-6,t)),...subs.flatMap(k=>{const x=r.subj[k];return[x&&x.lvl||'',x&&x.acc!=null?x.acc:'']}),alertsOf(r).map(a=>a.t).join(' | ')]);
@@ -362,35 +368,109 @@ function viewInformes(){VIEW='informes';const RR=ROWS.filter(r=>passF(r));
  $('#cpall').onclick=()=>copy(RR.map(r=>r.name+'\n'+reportText(r)).join('\n\n'),RR.length+' textos copiats');wireFilter(viewInformes);$('#csv').onclick=csv;$('#prall').onclick=()=>print();
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const r=ROWS.find(x=>x.uid===b.dataset.c);copy(reportText(r),'Text copiat')})}
 
+/* ---------- INFORME DETALLAT ---------- */
+let REPF='all';
+const LOWN={ca:'català',es:'castellà',en:"anglès escrit",oral:"anglès oral",ma:'matemàtiques',bi:'biologia',hi:'història',fq:'física i química'};
+const joinY=L=>L.join(', ').replace(/, ([^,]*)$/,' i $1');
+const lvTxt=l=>({AE:'assoliment excel·lent',AN:'assoliment notable',AS:'assoliment satisfactori',NA:'no assoliment'})[l]||'sense prou dades';
+function partsOf(r,k){const x=r.subj[k];if(!x)return[];return k==='oral'?(x.skills||[]).filter(s=>s.a!=null).map(s=>({id:s.k,n:s.name.split(' (')[0],a:s.a,cnt:s.n,before:s.n?Math.round(s.f/s.n*100):null})):(x.comps||[]).filter(c=>c.a!=null).map(c=>({id:c.c,n:compName(c.c),a:c.a,cnt:c.n,before:c.n?Math.round(c.f/c.n*100):null}))}
+function habit(r){const t=dnToday();let e=0,u=0,d=0;for(let x=t-27;x<=t;x++){const ee=APPF!=='su'?r.exMin[x]||0:0,uu=APPF!=='ex'?r.suMin[x]||0:0;e+=ee;u+=uu;if(ee||uu)d++}
+ let pe=0,pd=0;for(let x=t-55;x<=t-28;x++){const m=(APPF!=='su'?r.exMin[x]||0:0)+(APPF!=='ex'?r.suMin[x]||0:0);pe+=m;if(m)pd++}
+ return{e:Math.round(e),u:Math.round(u),d,wk:Math.round((e+u)/4),prev:Math.round(pe/4),pd}}
+function repData(r,F,k){const nom=r.name.split(' ')[0],ks=subsV().filter(x=>r.subj[x]);
+ if(k==='all'){const h=habit(r),S=ks.filter(x=>r.subj[x].acc!=null).map(x=>[x,r.subj[x]]).sort((a,b)=>b[1].acc-a[1].acc);const ST=S.slice().sort(cmpA(e=>e[1].acc));
+  const P=[];
+  P.push(!lst(r)?`${nom} encara no ha entrat a ${APPF==='ex'?'Explora':APPF==='su'?'SpeakUp!':'Explora ni a SpeakUp!'}.`:
+   `En les últimes 4 setmanes, ${nom} ha practicat ${h.d} ${h.d==1?'dia':'dies'} (uns ${h.wk} minuts per setmana${APPF==='all'&&h.e+h.u?`: ${h.e} min a Explora i ${h.u} min a SpeakUp!`:''}). ${h.d>=12?'És un hàbit molt constant.':h.d>=6?'És un ritme regular, però encara pot ser més constant.':'Practica poc: li aniria bé fer-ne una mica cada dia.'}${h.prev||h.pd?` ${h.wk>h.prev*1.25?'Ha practicat més que el mes anterior.':h.wk<h.prev*.75?'Ha practicat menys que el mes anterior.':''}`:''}`);
+  if(S.length){const good=S.filter(([,x])=>x.acc>=70),bad=S.filter(([,x])=>x.acc<55),mid=S.filter(([,x])=>x.acc>=55&&x.acc<70);
+   P.push(`Pel que fa als resultats, ${good.length?`va bé a ${joinY(good.map(([q,x])=>`${LOWN[q]||q} (${x.acc}%)`))}`:'encara no destaca en cap assignatura'}${mid.length?`; està en un nivell justet a ${joinY(mid.map(([q,x])=>`${LOWN[q]||q} (${x.acc}%)`))}`:''}${bad.length?`; i on més li costa és ${joinY(bad.map(([q,x])=>`${LOWN[q]||q} (${x.acc}%)`))}`:''}.`);
+   const up=S.filter(([,x])=>trendTxt(x).s==='↗'),dn=S.filter(([,x])=>trendTxt(x).s==='↘');
+   if(up.length||dn.length)P.push(`${up.length?`Ha millorat a ${joinY(up.map(([q,x])=>`${LOWN[q]||q} (${trendTxt(x).t} punts)`))}. `:''}${dn.length?`En canvi, ha baixat a ${joinY(dn.map(([q,x])=>`${LOWN[q]||q} (${trendTxt(x).t} punts)`))}, cal vigilar-ho.`:''}`.trim())}
+  const strong=[],weak=[];ks.forEach(q=>partsOf(r,q).forEach(p=>{if(p.a>=80&&p.cnt>=3)strong.push([q,p]);if(p.a<60)weak.push([q,p])}));strong.sort((a,b)=>b[1].a-a[1].a);weak.sort((a,b)=>a[1].a-b[1].a);
+  const errN=F.reduce((s,g)=>s+g.errs.length,0);
+  if(weak.length)P.push(`Les dificultats més clares són ${joinY(weak.slice(0,3).map(([q,p])=>`${p.n.toLowerCase()} (${LOWN[q]||q}, ${p.a}%)`))}.${errN?` Ha fet ${errN} errors recents que es poden revisar a l'apartat «On falla».`:''}`);
+  const rec=[];weak.slice(0,3).forEach(([q,p])=>{const tp=q==='oral'?(TIPS_SU[p.id]||TIPS_SU.talk):tipFor(q,p.id);rec.push({t:`${p.n} (${sj(q)[1]})`,d:tp.classe,c:tp.casa})});
+  if(lst(r)&&habit(r).d<6)rec.unshift({t:'Hàbit',d:'Pactar uns minuts fixos cada dia (10–15 min) a classe o a casa.',c:'Posar una hora fixa per jugar-hi cada dia.'});
+  const fam=!lst(r)?`Encara no ha començat a practicar a les plataformes. Pot entrar amb el correu de l'escola.`:
+   `${nom} ${habit(r).d>=6?'practica amb regularitat':'hauria de practicar més sovint'}${strong.length?` i té bon domini de ${joinY(strong.slice(0,2).map(([q,p])=>p.n.toLowerCase()))}`:''}. ${weak.length?`A casa el podeu ajudar amb ${joinY(weak.slice(0,2).map(([q,p])=>p.n.toLowerCase()))}: ${(rec.find(x=>x.t!=='Hàbit')||{}).c||''}`:'Continueu animant-lo a practicar una mica cada dia.'}`;
+  return{k,P,strong:strong.slice(0,5),weak:weak.slice(0,5),rec,fam,S,ST,h:lst(r)?habit(r):null}}
+ // una assignatura
+ const x=r.subj[k],parts=partsOf(r,k).sort((a,b)=>a.a-b.a),tr=trendTxt(x),P=[],nm=LOWN[k]||k;
+ if(x.acc==null)P.push(`Encara no hi ha prou respostes de ${nm} per valorar-lo.`);
+ else{P.push(`A ${nm}, ${nom} encerta a la primera el ${x.acc}% de les preguntes recents, que correspon a ${lvTxt(x.lvl)} (${x.lvl}).${x.before!=null?` Al llarg del curs portava un ${x.before}%, ${tr.s==='↗'?'així que està millorant':tr.s==='↘'?'així que ha baixat les últimes setmanes':'així que es manté estable'}.`:''}`);
+  if(k==='oral')P.push(`Ha completat ${x.done} de ${x.tot} missions de SpeakUp!${x.stars?` amb ${x.stars} estrelles`:''}${x.min?` i ha parlat en anglès uns ${x.min} minuts en total`:''}.`);
+  else if(x.temesTot)P.push(`${x.adapt?`Treballa amb el nivell adaptat de ${x.adapt}è. `:''}Té ${x.temesOk} de ${x.temesTot} temes superats${x.cur>=0?` i ara és al tema ${x.cur+1}`:''}.`);
+  const g=parts.filter(p=>p.a>=80),b=parts.filter(p=>p.a<60);
+  if(g.length)P.push(`Domina bé ${joinY(g.slice(-3).reverse().map(p=>`${p.n.toLowerCase()} (${p.a}%)`))}.`);
+  if(b.length)P.push(`On més li costa és ${joinY(b.slice(0,3).map(p=>`${p.n.toLowerCase()} (${p.a}%)`))}.`)}
+ const G=F.filter(g=>g.s===k),errs=G.reduce((s,g)=>s+g.errs.length,0);
+ if(errs)P.push(`Té ${errs} errors recents concentrats sobretot a ${joinY(G.slice(0,2).map(g=>`«${g.name}»`))}.`);
+ const rec=parts.filter(p=>p.a<70).slice(0,3).map(p=>{const tp=k==='oral'?(TIPS_SU[p.id]||TIPS_SU.talk):tipFor(k,p.id);return{t:p.n,w:tp.why,d:tp.classe,c:tp.casa}});
+ const ex=G.flatMap(g=>g.errs.slice(-2).map(e=>({g,e}))).slice(0,4);
+ return{k,P,parts,rec,ex,x}}
+function repText(r,D){const L=[`${r.name} · ${D.k==='all'?'Informe general':sj(D.k)[1]}`,'',...D.P];
+ if(D.k==='all'){if(D.strong.length)L.push('','Punts forts: '+D.strong.map(([q,p])=>`${p.n} (${sj(q)[1]}, ${p.a}%)`).join('; '));if(D.weak.length)L.push('A millorar: '+D.weak.map(([q,p])=>`${p.n} (${sj(q)[1]}, ${p.a}%)`).join('; '));if(D.rec.length)L.push('','Propostes:',...D.rec.map(x=>`- ${x.t}: ${x.d}`));L.push('','Per a la família: '+D.fam)}
+ else{if(D.parts.length)L.push('','Per apartats: '+D.parts.slice().sort((a,b)=>b.a-a.a).map(p=>`${p.n} ${p.a}%`).join(' · '));if(D.rec.length)L.push('','Propostes:',...D.rec.map(x=>`- ${x.t}: ${x.d} A casa: ${x.c}`))}
+ return L.join('\n')}
+function repCard(r,F){const ks=subsV().filter(x=>r.subj[x]);if(REPF!=='all'&&!ks.includes(REPF))REPF='all';const D=repData(r,F,REPF);
+ const tabs=`<div class="fchips sm rtabs">${[['all','📋 General'],...ks.map(q=>[q,sj(q)[1]])].map(([q,l])=>`<button data-rf="${q}" class="${REPF===q?'on':''}">${q==='all'?'':sjb(q)+' '}${l}</button>`).join('')}</div>`;
+ const head=`<div class="rh"><h2>📋 Informe detallat <small>${REPF==='all'?'visió general':E(sj(REPF)[1])}</small></h2><div class="rb"><button class="ghost sm" id="rcp">📋 Copia</button><button class="ghost sm" id="rpr">🖨️ Imprimeix</button></div></div>${tabs}`;
+ let body='';
+ if(D.k==='all'){const h=D.h;
+  body=`<div class="rgrid"><div class="rtxt">${D.P.map(p=>`<p>${E(p)}</p>`).join('')}</div>
+  <div class="rside">${h?`<div class="rkpi"><div><b>${h.d}</b><small>dies practicats (4 setm.)</small></div><div><b>${h.wk}'</b><small>minuts per setmana</small></div><div><b>${when(lst(r))}</b><small>últim accés</small></div></div>`:''}
+   ${D.ST.length?`<table class="rtab"><tr><th>Assignatura</th><th>Nivell</th><th>Ara</th><th>Abans</th><th></th></tr>${D.ST.map(([q,x])=>{const t=trendTxt(x);return `<tr data-rf="${q}"><td>${sjb(q)} ${E(sj(q)[1])}</td><td>${chip(x.lvl)}</td><td><b style="color:${pcol(x.acc)}">${x.acc}%</b></td><td class="mu">${x.before??'—'}${x.before!=null?'%':''}</td><td style="color:${t.c};font-weight:900">${t.s} ${t.t}</td></tr>`}).join('')}</table><small class="mu">Toca una assignatura per veure'n el detall.</small>`:''}</div></div>
+  <div class="r3"><div><h3>💪 Punts forts</h3>${D.strong.length?D.strong.map(([q,p])=>`<div class="rl">${sjb(q)}<span>${E(p.n)}</span><b style="color:${pcol(p.a)}">${p.a}%</b></div>`).join(''):'<p class="mu">Encara cap apartat per sobre del 80%.</p>'}</div>
+   <div><h3>🎯 A millorar</h3>${D.weak.length?D.weak.map(([q,p])=>`<div class="rl">${sjb(q)}<span>${E(p.n)}</span><b style="color:${pcol(p.a)}">${p.a}%</b></div>`).join(''):'<p class="mu">Cap apartat per sota del 60%. 🎉</p>'}</div>
+   <div><h3>✅ Propostes</h3>${D.rec.length?D.rec.map(x=>`<div class="rr"><b>${E(x.t)}</b>${E(x.d)}</div>`).join(''):'<p class="mu">Continuar així i provar els reptes finals dels temes.</p>'}</div></div>
+  <div class="rfam"><b>🏠 Per a la família</b><p>${E(D.fam)}</p><button class="ghost sm" id="rfam">Copia</button></div>`}
+ else{const x=D.x;
+  body=`<div class="rgrid"><div class="rtxt">${D.P.map(p=>`<p>${E(p)}</p>`).join('')}</div>
+  <div class="rside"><div class="rkpi"><div><b style="color:${pcol(x.acc)}">${x.acc??'—'}${x.acc!=null?'%':''}</b><small>${x.rN?`${x.rF} de ${x.rN} bé a la primera`:'encerts recents'}</small></div><div><b>${chip(x.lvl)}</b><small>${lvTxt(x.lvl)}</small></div><div><b>${D.k==='oral'?`${x.done}/${x.tot}`:x.temesTot?`${x.temesOk}/${x.temesTot}`:'—'}</b><small>${D.k==='oral'?'missions':'temes superats'}</small></div></div>
+   ${D.parts.length?`<h3>Per apartats</h3>${D.parts.slice().sort(cmpA(p=>p.a)).map(p=>`<div class="rp"><span>${E(p.n)}</span>${bar(p.a)}<b style="color:${pcol(p.a)}">${p.a}%</b><small class="mu">${p.cnt} resp.${p.before!=null&&Math.abs(p.a-p.before)>=4?` · ${p.a>p.before?'↗':'↘'}`:''}</small></div>`).join('')}`:''}</div></div>
+  <div class="r3 two">${D.ex.length?`<div><h3>❌ Exemples d'errors</h3>${D.ex.map(({g,e})=>`<div class="rr"><b>${E(g.name)}</b>${g.src==='su'?`${e.said?`Va dir «${E(e.said)}» → `:''}«${E(e.model)}»`:`«${E(e.q)}» → ${E(e.a)}`}</div>`).join('')}</div>`:''}
+   <div><h3>✅ Com ajudar-lo</h3>${D.rec.length?D.rec.map(x=>`<div class="rr"><b>${E(x.t)}</b><i>${E(x.w)}</i>🧱 ${E(x.d)}<br>🏠 ${E(x.c)}</div>`).join(''):'<p class="mu">Tots els apartats per sobre del 70%. Pot passar als reptes finals.</p>'}</div></div>`}
+ return head+body}
+function wireRep(r,F){const el=$('#irep');if(!el)return;
+ el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{REPF=b.dataset.rf;el.innerHTML=repCard(r,F);wireRep(r,F)});
+ const D=()=>repData(r,F,REPF);
+ $('#rcp').onclick=()=>copy(repText(r,D()),'Informe copiat');
+ const fb=$('#rfam');if(fb)fb.onclick=()=>copy(D().fam,'Text per a la família copiat');
+ $('#rpr').onclick=()=>{const w=open('','_blank');if(!w)return toast('Permet les finestres emergents per imprimir');
+  w.document.write(`<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><title>Informe · ${E(r.name)}</title><style>body{font:14px/1.6 system-ui,sans-serif;max-width:720px;margin:28px auto;color:#111;white-space:pre-wrap}h1{font-size:20px;margin:0 0 4px;white-space:normal}@media print{button{display:none}}</style></head><body><button onclick="print()">🖨️ Imprimeix</button><h1>Centre d'Estudis Jaume Balmes · ${E(CUR.name)}</h1>${E(repText(r,D()))}</body></html>`);w.document.close()}}
+
 /* ---------- FITXA DE L'ALUMNE ---------- */
 async function failList(r){const L=[];
  // Explora: errors agrupats per estació (amb el banc de preguntes)
  const groups={};for(const e of r.errs){const loc=await locateErr(r.course,r.lv[e.s],e);const key=loc?`${e.s}|${loc.course}|${loc.ti}|${loc.si}`:`${e.s}|c|${e.c||'gen'}`;
   const g=groups[key]||(groups[key]={src:'ex',s:e.s,c:e.c||(loc&&loc.st.c)||'gen',loc,errs:[]});g.errs.push({...e,loc})}
- for(const g of Object.values(groups)){const x=r.subj[g.s];const comp=x&&(x.comps||[]).find(c=>c.c===g.c);g.acc=comp?comp.a:null;g.before=comp&&comp.n?Math.round(comp.f/comp.n*100):null;
+ for(const g of Object.values(groups)){const x=r.subj[g.s];const comp=x&&(x.comps||[]).find(c=>c.c===g.c);g.acc=comp?comp.a:null;g.rN=comp?comp.rN:0;g.rF=comp?comp.rF:0;g.before=comp&&comp.n?Math.round(comp.f/comp.n*100):null;
   g.name=g.loc?g.loc.st.n:compName(g.c);g.sub=`${sj(g.s)[1]}${g.loc?' · T'+(g.loc.ti+1):''}: ${compName(g.c)} · ${g.errs.length} error${g.errs.length>1?'s':''}`;L.push(g)}
  // competències fluixes sense errors recents
- for(const k in r.subj){if(k==='oral')continue;for(const c of r.subj[k].comps||[])if(c.a!=null&&c.a<60&&!L.some(g=>g.s===k&&g.c===c.c))L.push({src:'ex',s:k,c:c.c,name:compName(c.c),sub:`${sj(k)[1]} · ${c.n} respostes`,acc:c.a,before:c.n?Math.round(c.f/c.n*100):null,errs:[]})}
+ for(const k in r.subj){if(k==='oral')continue;for(const c of r.subj[k].comps||[])if(c.a!=null&&c.a<60&&!L.some(g=>g.s===k&&g.c===c.c))L.push({src:'ex',s:k,c:c.c,rN:c.rN,rF:c.rF,name:compName(c.c),sub:`${sj(k)[1]} · ${c.n} respostes`,acc:c.a,before:c.n?Math.round(c.f/c.n*100):null,errs:[]})}
  // SpeakUp
- if(r.subj.oral)for(const s of r.subj.oral.skills||[])if(s.a!=null&&s.a<80&&(s.e||[]).length)L.push({src:'su',s:'oral',k:s.k,name:s.name,sub:`${s.ms.length?'Missions '+s.ms.slice(0,2).join(' i '):'SpeakUp'} · ${(s.e||[]).length} error${(s.e||[]).length>1?'s':''}`,acc:s.a,before:s.n?Math.round(s.f/s.n*100):null,errs:s.e||[],ms:s.ms});
+ if(r.subj.oral)for(const s of r.subj.oral.skills||[])if(s.a!=null&&s.a<80&&(s.e||[]).length)L.push({src:'su',s:'oral',k:s.k,rN:s.rN,rF:s.rF,name:s.name,sub:`${s.ms.length?'Missions '+s.ms.slice(0,2).join(' i '):'SpeakUp'} · ${(s.e||[]).length} error${(s.e||[]).length>1?'s':''}`,acc:s.a,before:s.n?Math.round(s.f/s.n*100):null,errs:s.e||[],ms:s.ms});
  const ord=(a,b)=>(a.acc??50)-(b.acc??50)||b.errs.length-a.errs.length;
  const ex=L.filter(g=>g.src==='ex').sort(ord),su=L.filter(g=>g.src==='su').sort(ord);
  // primer els apartats amb errors concrets; les competències sense errors recents, al final
  ex.sort((a,b)=>(b.errs.length?1:0)-(a.errs.length?1:0)||ord(a,b));
+ if(ORD==='desc'){ex.sort(cmpA(g=>g.acc));su.sort(cmpA(g=>g.acc))}
  return APPF==='ex'?ex:APPF==='su'?su:[...ex,...su]}
-async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){SHOWALL=false;FAILSEL=0;FAILF='all'}r.__shown=r.uid;shell('<p class="loading"><span class="spin"></span> Preparant la fitxa…</p>');const F=await failList(r);if(CURSTU!==r)return;if(FAILSEL>=F.length)FAILSEL=0;
+async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){SHOWALL=false;FAILSEL=0;FAILF='all';REPF='all'}r.__shown=r.uid;shell('<p class="loading"><span class="spin"></span> Preparant la fitxa…</p>');const F=await failList(r);if(CURSTU!==r)return;if(FAILSEL>=F.length)FAILSEL=0;
  const t=dnToday(),al=alertsOf(r),d30=[...dOf(r)].filter(d=>d>t-30).length;
  const tags=[...al.map(a=>`<span class="tag ${a.lv}">${a.lv==='red'?'📉':a.lv==='grey'?'🔒':'⚠️'} ${E(a.t)}</span>`),lst(r)?`<span class="tag green">📅 ${d30} dies practicats aquest mes</span>`:''].join('');
  const cards=subsV().filter(k=>r.subj[k]).map(k=>{const x=r.subj[k],tr=trendTxt(x);
   const pos=k==='oral'?`${x.done} de ${x.tot} missions`:x.adapt?`Treballa a nivell de ${x.adapt}è`:x.temesTot?`Tema ${x.cur<0?x.temesTot:x.cur+1} de ${x.temesTot}`:'';
-  return `<div class="sc" style="--c:${sj(k)[2]}"><div class="t"><span>${sj(k)[1]}</span>${chip(x.lvl)}</div><b class="p">${x.acc==null?'—':x.acc+'%'}</b><small>encerts a la primera ${tr.t?`· <span style="color:${tr.c}">${tr.s} ${tr.t}</span>`:''}</small>
+  return `<div class="sc" style="--c:${sj(k)[2]}"><div class="t"><span>${sj(k)[1]}</span>${chip(x.lvl)}</div><b class="p">${x.acc==null?'—':x.acc+'%'}</b><small>${x.rN?`${x.rF} de ${x.rN} bé a la primera`:'encerts a la primera'} ${tr.t?`· <span style="color:${tr.c}">${tr.s} ${tr.t}</span>`:''}</small>
   ${x.before!=null&&x.acc!=null?`<div class="ba"><span>abans ${x.before}%</span><div class="bar"><i style="width:${x.before}%;background:#cbd5e1"></i></div><span>ara ${x.acc}%</span><div class="bar"><i style="width:${x.acc}%;background:${sj(k)[2]}"></i></div></div>`:''}<small>${pos}</small></div>`}).join('');
  const strong=[];for(const k in r.subj){if(!subsV().includes(k))continue;if(k==='oral'){for(const s of r.subj.oral.skills||[])if(s.a>=80)strong.push(['oral',s.name.split(' (')[0],s.a])}else for(const c of r.subj[k].comps||[])if(c.a>=80)strong.push([k,compName(c.c),c.a])}
  strong.sort((a,b)=>b[2]-a[2]);
- shell(`<div class="top">${backBtn()}<a class="back" href="#alumnes">Alumnes de ${E(CUR.name)}</a></div>
+ shell(`<div class="top">${backBtn()}<a class="back" href="#alumnes">Alumnes de ${E(CUR.name)}</a><span style="flex:1"></span>${ordBtn()}</div>
  <section class="ph">${avatar(r,'xl')}<div><h1>${E(r.name)}</h1><p>${E(CUR.name)} · ${E(r.email)} · últim accés ${when(lst(r))}</p><div class="tags">${tags}</div></div>
   <div class="pbtn"><button class="pr" id="cprep">📋 Copia per a l'informe</button><button class="ghost" id="prst">🖨️ Imprimeix la fitxa</button></div></section>
+ <section class="card irep" id="irep">${repCard(r,F)}</section>
  ${cards?`<section class="subs">${cards}</section>`:''}
+ ${cards?`<p class="pcnote">ℹ️ El % funciona com la nota d'un examen: de les últimes respostes que ha donat (fins a 12 per apartat), quantes ha encertat <b>al primer intent</b>. Si en fa 10 i n'encerta 8, és un 80%. «Abans» és el mateix càlcul amb totes les respostes del curs. Les preguntes que no ha fet no compten.</p>`:''}
  <section class="fail"><div class="fl"><h2>🔎 On falla</h2><p class="s">Toca un apartat per veure els errors i com millorar-lo</p>
   ${F.length?`<div class="fchips sm">${[['all','Tot'],...[...new Set(F.map(g=>g.s))].map(k=>[k,sj(k)[1]])].map(([k,l])=>`<button data-ff="${k}" class="${FAILF===k?'on':''}">${l}</button>`).join('')}</div>`:''}
   ${F.length?['ex','su'].map(src=>{const G0=F.map((g,i)=>[g,i]).filter(([g])=>g.src===src&&(FAILF==='all'||g.s===FAILF)),lim=src==='ex'?6:4,G=SHOWALL?G0:G0.slice(0,lim);return G0.length?`<div class="grpL">${src==='ex'?'EXPLORA':'SPEAKUP · ANGLÈS ORAL'}</div>`+(G0.length>G.length?'':'')+G.map(([g,i])=>`<button class="it ${i===FAILSEL?'on':''}" data-f="${i}">${sjb(g.s)}<div><b>${E(g.name)}</b><small>${E(g.sub)}</small></div><em style="color:${pcol(g.acc)}">${g.acc==null?'—':g.acc+'%'}</em></button>`).join('')+(G0.length>G.length?`<button class="more" id="more">Veure'n ${G0.length-G.length} més ↓</button>`:''):''}).join(''):'<p class="muted">🎉 No hi ha cap apartat on falli de manera clara.</p>'}</div>
@@ -402,12 +482,14 @@ async function viewStudent(r){VIEW='alumnes';if(CURSTU&&CURSTU.__shown!==r.uid){
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{FAILSEL=+b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));$('#fd').innerHTML=failDetail(r,F[FAILSEL]);wireDetail(r,F[FAILSEL]);if(innerWidth<900)$('#fd').scrollIntoView({behavior:'smooth'})});
  document.querySelectorAll('#more').forEach(b=>b.onclick=()=>{SHOWALL=true;viewStudent(r)});
  document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{FAILF=b.dataset.ff;const i=F.findIndex(g=>FAILF==='all'||g.s===FAILF);FAILSEL=i<0?0:i;viewStudent(r)});
+ wireRep(r,F);
  if(F.length)wireDetail(r,F[FAILSEL])}
 function failDetail(r,g){const tr=g.acc!=null&&g.before!=null?g.acc-g.before:null;
  const crumb=g.src==='ex'?`${sj(g.s)[1]}${g.loc?` › Tema ${g.loc.ti+1} · ${E(g.loc.T.t)}`:''} › ${E(compName(g.c))}`:`English oral › ${E((g.ms||[]).join(', ')||'SpeakUp')}`;
  const tip=g.src==='ex'?tipFor(g.s,g.c):(TIPS_SU[g.k]||TIPS_SU.talk);
  let errs='';
- if(g.src==='ex')errs=g.errs.map(e=>{const it=e.loc&&e.loc.e;return `<div class="er"><span>«${E(e.q)}»</span><span>${e.g!=null?`va dir <b class="ans">${E(e.g)}</b> · `:''}correcta: <b class="ok">${E(e.a)}</b></span><small>${ago(e.d)}${e.loc?' · estació «'+E(e.loc.st.n)+'»':''}</small>${it&&it.why?`<p class="why1">💬 ${E(it.why)}</p>`:''}</div>`}).join('');
+ if(g.src==='ex'){const M=new Map();for(const e of g.errs){const k=e.q+'|'+e.a;const m=M.get(k);if(m){m.n++;m.d=Math.max(m.d,e.d)}else M.set(k,{...e,n:1})}
+  errs=[...M.values()].sort((a,b)=>b.n-a.n||b.d-a.d).map(e=>errCard(e,g)).join('')}
  else errs=g.errs.slice().reverse().map(e=>`<div class="er"><span>${e.q&&!e.said?'«'+E(e.q)+'»':''}${e.said?`va dir <b class="ans">«${E(e.said)}»</b>`:''}</span><span>model: <b class="ok">«${E(e.model)}»</b></span><small>${e.d&&dnYMD(e.d)!=null?ago(dnYMD(e.d)):''} · missió ${E(misName(r,e.m))}</small></div>`).join('');
  // què li passa: les explicacions dels errors típics del banc (ww) si n'hi ha
  let ww=[];if(g.src==='ex')for(const e of g.errs){const it=e.loc&&e.loc.e;if(it&&it.ww){if(e.g!=null&&it.w){const i=it.w.map(String).indexOf(String(e.g));if(i>=0&&it.ww[i])ww.push(it.ww[i])}else ww.push(it.ww[0])}}
@@ -415,10 +497,41 @@ function failDetail(r,g){const tr=g.acc!=null&&g.before!=null?g.acc-g.before:nul
  const app=g.src==='ex'?(g.loc?`Tornar a fer l'estació «${E(g.loc.st.n)}» del tema ${g.loc.ti+1}. A Explora pots posar-li nivell de reforç a ${E(sj(g.s)[1])} (fitxa de l'alumne → Nivell).`:`Repetir a Explora les estacions de ${E(compName(g.c).toLowerCase())} amb menys estrelles.`)
   :`Repetir ${g.ms&&g.ms.length?'les missions '+E(g.ms.join(' i ')):'les missions'} de SpeakUp! i fer servir «Learn it» abans de parlar.`;
  return `<div class="crumb">${crumb}</div><h2>${E(g.name)}</h2>
- <div class="mini3"><div><b style="color:${pcol(g.acc)}">${g.acc==null?'—':g.acc+'%'}</b><small>encerts a la primera (recents)</small></div><div><b>${g.errs.length}</b><small>errors recents</small></div><div><b style="color:${tr==null?'#64748b':tr>=4?'#16a34a':tr<=-4?'#dc2626':'#64748b'}">${tr==null?'—':tr>=4?'↗':tr<=-4?'↘':'→'}</b><small>${g.before!=null?`abans ${g.before}% · ${tr>=4?'millora':tr<=-4?'empitjora':'estable'}`:'tendència'}</small></div></div>
+ <div class="mini3"><div><b style="color:${pcol(g.acc)}">${g.acc==null?'—':g.acc+'%'}</b><small>${g.rN?`${g.rF} de ${g.rN} bé a la primera (últimes respostes)`:'encerts a la primera'}</small></div><div><b>${g.errs.length}</b><small>errors recents</small></div><div><b style="color:${tr==null?'#64748b':tr>=4?'#16a34a':tr<=-4?'#dc2626':'#64748b'}">${tr==null?'—':tr>=4?'↗':tr<=-4?'↘':'→'}</b><small>${g.before!=null?`abans ${g.before}% · ${tr>=4?'millora':tr<=-4?'empitjora':'estable'}`:'tendència'}</small></div></div>
  ${errs?`<div class="sec">❌ Errors que ha fet</div>${errs}`:''}
  <div class="sec">💡 Què li passa</div><div class="whybox">${ww.length?ww.map(x=>E(x)).join('<br>')+'<br>':''}${E(tip.why)}</div>
  <div class="sec">✅ Com millorar-ho</div><div class="how"><div class="hw"><b>🧱 A classe</b>${E(tip.classe)}</div><div class="hw"><b>${g.src==='ex'?'🧭 A Explora':'🗣️ A SpeakUp!'}</b>${app}</div><div class="hw"><b>🏠 A casa</b>${E(tip.casa)}${g.src==='ex'&&g.loc?`<button class="go" id="fitxa">🖨️ Imprimeix fitxa</button>`:''}</div></div>`}
+/* ---- explicació d'un error d'Explora: què li demanaven, on s'ha equivocat i per què ---- */
+const ERRK={
+ or:["Ordenar les paraules d'una frase","Ha de construir la frase en l'ordre correcte. Sol fallar quan no localitza el verb, quan comença per una paraula que no porta majúscula o quan posa els complements abans del verb."],
+ err:["Trobar la paraula mal escrita","Ha de llegir la frase i trobar l'error. Si falla, sovint és perquè llegeix de pressa i reconeix la paraula pel sentit sense mirar com està escrita, o perquè no coneix la norma."],
+ cloze:["Completar el text amb paraules","Ha de triar la paraula que encaixa a cada forat. L'error sol venir de no llegir la frase sencera, de confondre paraules semblants o de deixar-se enganyar per la paraula trampa."],
+ ch:["Triar la resposta correcta","Ha triat una de les altres opcions. Sovint passa quan respon per la primera paraula que reconeix sense llegir tota la pregunta."],
+ wr:["Escriure la resposta","Ha d'escriure la paraula exacta. Pot ser que sàpiga la resposta però l'escrigui amb una falta d'ortografia."],
+ n:["Calcular i escriure el resultat","Ha d'escriure el número. Pot fallar per un error de càlcul, per no portar-se'n o per no entendre què demana la pregunta."],
+ sp:["Escriure una paraula dictada","Ha d'escriure la paraula sencera. Els errors solen ser de lletres que sonen igual (b/v, s/ss, g/j) o d'accents."],
+ gap:["Completar la lletra que falta","Ha de triar la lletra correcta. És un error d'ortografia: confon lletres que sonen igual."],
+ seq:["Posar en ordre","Ha d'ordenar els elements. Sol fallar quan no té clar què va primer o quan no llegeix tots els elements abans de començar."],
+ sort:["Classificar","Ha de posar cada element al grup correcte. Pot fallar per no conèixer el significat d'alguna paraula."],
+ vf:["Cert o fals","Ha de decidir si l'afirmació és certa. Sovint s'equivoca amb les frases que són gairebé certes però tenen un detall incorrecte."],
+ pa:["Fer parelles","Ha d'unir cada element amb la seva parella. Pot fallar per confondre dos significats semblants."],
+ ps:["Resoldre un problema","Ha de llegir el problema, triar l'operació i calcular. L'error pot ser en entendre l'enunciat o en el càlcul."],
+ rd:["Comprensió lectora","Ha de respondre a partir del text. Sol fallar quan no torna al text a buscar la resposta i respon de memòria."]};
+function errCard(e,g){const it=e.loc&&e.loc.e,k=it&&it.k,K=ERRK[k]||null;let what='';
+ if(it){if(k==='or')what=`<div class="ex1">Paraules desordenades: ${shuf(String(it.s).split(' '),e.a).map(w=>`<span class="wd">${E(w)}</span>`).join(' ')}</div><div class="ex1">Frase correcta: <b class="ok">${E(it.s)}</b></div>`;
+  else if(k==='err')what=`<div class="ex1">${E(it.s).replace(new RegExp('\\b'+(it.bad||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b'),m=>`<b class="bad">${m}</b>`)}</div><div class="ex1">Havia de corregir <b class="bad">${E(it.bad||'')}</b> → <b class="ok">${E(it.fix||'')}</b></div>`;
+  else if(k==='cloze'){let i=0;what=`<div class="ex1">${E(it.tx||'').replace(/___/g,()=>`<b class="ok">[${E((it.a||[])[i++]||'')}]</b>`)}</div>${it.w&&it.w.length?`<div class="ex1 mu">Paraula trampa: ${it.w.map(w=>`<span class="wd">${E(w)}</span>`).join(' ')}</div>`:''}`}
+  else if(it.w&&Array.isArray(it.w)&&it.a!=null)what=`<div class="ex1">${E(it.q||e.q)}</div><div class="ex1">Opcions: <b class="ok">${E(it.a)}</b> ✓ ${it.w.map(w=>`<span class="wd">${E(w)}</span>`).join(' ')}</div>`;
+  else if(k==='sp'||k==='gap')what=`<div class="ex1">Paraula: <b class="ok">${E(it.w)}</b></div>`;
+  else what=`<div class="ex1">${E(it.q||e.q)}</div><div class="ex1">Resposta correcta: <b class="ok">${E(e.a)}</b></div>`}
+ else what=`<div class="ex1">${E(e.q)}</div><div class="ex1">Resposta correcta: <b class="ok">${E(e.a)}</b></div>`;
+ // per què s'ha pogut equivocar
+ const why=[];if(e.g!=null){why.push(`Va respondre <b class="bad">${E(e.g)}</b>.`);if(it&&it.ww&&it.w){const i=it.w.map(String).indexOf(String(e.g));if(i>=0&&it.ww[i])why.push(E(it.ww[i]))}}
+ if(it&&it.why)why.push(`<b>Explicació:</b> ${E(it.why)}`);
+ if(K)why.push(`<b>Error probable:</b> ${E(K[1])}`);
+ if(e.g==null&&it&&it.ww&&it.w&&it.w.length)why.push(`<b>Si va triar…</b><br>${it.w.map((w,i)=>it.ww[i]?`«${E(w)}»: ${E(it.ww[i])}`:'').filter(Boolean).join('<br>')}`);
+ return `<div class="er2"><div class="eh"><span class="kk">${E(K?K[0]:e.q)}</span>${e.n>1?`<span class="nn">${e.n} cops</span>`:''}<small>${ago(e.d)}${e.loc?' · «'+E(e.loc.st.n)+'»':''}</small></div>${what}${why.length?`<div class="ewhy">💡 ${why.join('<br>')}</div>`:''}</div>`}
+function shuf(a,seed){a=a.slice();let h=0;for(const c of String(seed))h=(h*31+c.charCodeAt(0))>>>0;for(let i=a.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function misName(r,id){for(const w of (r.su&&r.su.worlds)||[])for(const m of w.m)if(m[0]===id)return m[1];return id||''}
 function wireDetail(r,g){const b=$('#fitxa');if(b)b.onclick=()=>printFitxa(r,g)}
 function printFitxa(r,g){const st=g.loc.st,T=g.loc.T;const items=st.ex.filter(e=>e.q&&e.a!=null).slice(0,12);

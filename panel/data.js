@@ -30,11 +30,12 @@ function readStudent(s){
  const bySj={};for(const k in r.cp){const [sk,c]=k.split('_');(bySj[sk]=bySj[sk]||[]).push({c,...r.cp[k]})}
  for(const k in bySj){const L=bySj[k].filter(x=>x.a!=null&&x.r);const w=L.reduce((a,x)=>a+x.r,0);
   const acc=w?Math.round(L.reduce((a,x)=>a+x.a*x.r,0)/w):null;const nn=bySj[k].reduce((a,x)=>a+x.n,0),ff=bySj[k].reduce((a,x)=>a+x.f,0);
-  const T=r.tm[k]||[];r.subj[k]={acc,before:nn?Math.round(ff/nn*100):null,lvl:levelOf(acc),comps:bySj[k].map(x=>({c:x.c,a:x.a,n:x.n,f:x.f,l:x.l})),temesOk:T.filter(x=>x.ok).length,temesTot:T.length,cur:T.findIndex(x=>!x.ok),adapt:r.lv[k]&&r.course&&+r.lv[k]!==r.course?+r.lv[k]:null}}
+  const T=r.tm[k]||[];const rN=w,rF=Math.round(L.reduce((a,x)=>a+x.a*x.r/100,0));r.subj[k]={acc,rN,rF,nn,ff,before:nn?Math.round(ff/nn*100):null,lvl:levelOf(acc),comps:bySj[k].map(x=>({c:x.c,a:x.a,n:x.n,f:x.f,l:x.l,rN:x.r||0,rF:x.a!=null&&x.r?Math.round(x.a*x.r/100):0})),temesOk:T.filter(x=>x.ok).length,temesTot:T.length,cur:T.findIndex(x=>!x.ok),adapt:r.lv[k]&&r.course&&+r.lv[k]!==r.course?+r.lv[k]:null}}
  for(const k in r.tm)if(!r.subj[k]){const T=r.tm[k];r.subj[k]={acc:null,before:null,lvl:null,comps:[],temesOk:T.filter(x=>x.ok).length,temesTot:T.length,cur:T.findIndex(x=>!x.ok),adapt:null}}
  if(su&&su.sk){const L=Object.entries(su.sk).filter(([k])=>k!=='listen'||true);let n=0,f=0,hh='';for(const [,v] of L){n+=v.n||0;f+=v.f||0;hh+=v.h||''}
   const acc=accH(hh);let done=0,tot=0;for(const w of su.worlds||[])for(const m of w.m){tot++;if(m[2])done++}
-  r.subj.oral={acc,before:n?Math.round(f/n*100):null,lvl:levelOf(acc),skills:Object.entries(su.sk).map(([k,v])=>({k,name:v.name,a:accH(v.h),n:v.n,f:v.f,ms:v.ms||[],e:v.e||[]})),done,tot,stars:su.stars||0,min:Math.round((su.sec||0)/60)}}
+  r.subj.oral={acc,before:n?Math.round(f/n*100):null,lvl:levelOf(acc),skills:Object.entries(su.sk).map(([k,v])=>({k,name:v.name,a:accH(v.h),rN:String(v.h||'').length,rF:String(v.h||'').split('').filter(c=>c==='1'||c===1).length,n:v.n,f:v.f,ms:v.ms||[],e:v.e||[]})),done,tot,stars:su.stars||0,min:Math.round((su.sec||0)/60)}}
+  if(r.subj.oral){const o=r.subj.oral;o.rN=o.skills.reduce((a,x)=>a+x.rN,0);o.rF=o.skills.reduce((a,x)=>a+x.rF,0)}
  return r}
 const daysOf=r=>{const s=new Set([...Object.keys(r.exMin),...Object.keys(r.suMin)].map(Number));return s};
 const minIn=(r,a,b)=>{let m=0;for(const d in r.exMin)if(+d>=a&&+d<=b)m+=r.exMin[d];for(const d in r.suMin)if(+d>=a&&+d<=b)m+=r.suMin[d];return m};
@@ -45,7 +46,16 @@ function trendTxt(x){if(!x||x.acc==null||x.before==null)return{t:'',c:'#64748b',
 /* ---- banc de preguntes d'Explora (per saber el tema, l'estació i l'explicació de cada error) ---- */
 const BANK={};
 const nq=s=>String(s||'').toLowerCase().replace(/<[^>]+>/g,' ').replace(/[«»"“”'’.,;:!?¿¡()\[\]]/g,' ').replace(/\s+/g,' ').trim().slice(0,70);
+const ansOf=e=>e.k==='or'?e.s:e.k==='err'?(e.fix||''):e.k==='cloze'?(e.a||[]).join(' · '):(e.k==='sp'||e.k==='gap')?e.w:e.a!=null?String(e.a):'';
 async function bankFor(course,subj){const k=course+'_'+subj;if(k in BANK)return BANK[k];
- BANK[k]=fetch('bank/'+k+'.json').then(r=>r.ok?r.json():null).then(d=>{if(!d)return null;d.idx={};
-  d.temes.forEach((T,ti)=>T.st.forEach((st,si)=>st.ex.forEach(e=>{const q=nq(e.q||e.s||e.t||'');if(q&&!(q in d.idx))d.idx[q]={ti,si,e}})));return d}).catch(()=>null);return BANK[k]}
-async function locateErr(course,lv,x){for(const c of [lv,course,course-1,course+1].filter(Boolean)){const b=await bankFor(c,x.s);if(!b)continue;const hit=b.idx[nq(x.q)];if(hit)return{course:c,b,...hit,T:b.temes[hit.ti],st:b.temes[hit.ti].st[hit.si]}}return null}
+ BANK[k]=fetch('bank/'+k+'.json').then(r=>r.ok?r.json():null).then(d=>{if(!d)return null;d.idx={};d.qn={};d.aidx={};
+  d.temes.forEach((T,ti)=>T.st.forEach((st,si)=>st.ex.forEach(e=>{const h={ti,si,e};const q=nq(e.q||e.s||e.tx||'');if(q){if(!(q in d.idx))d.idx[q]=h;d.qn[q]=(d.qn[q]||0)+1}
+   const a=nq(ansOf(e));if(a&&!(a in d.aidx))d.aidx[a]=h;if(e.s){const s2=nq(e.s);if(!(s2 in d.idx))d.idx[s2]=h}})));return d}).catch(()=>null);return BANK[k]}
+async function locateErr(course,lv,x){const q=nq(x.q),A=String(x.a||''),a=nq(A.includes('→')?A.split('→').pop():A);let weak=null;
+ for(const c of [lv,course,course-1,course+1].filter(Boolean)){const b=await bankFor(c,x.s);if(!b)continue;
+  const mk=h=>({course:c,b,...h,T:b.temes[h.ti],st:b.temes[h.ti].st[h.si]});
+  const hq=b.idx[q];// una pregunta concreta (no una consigna genèrica com «Ordena les paraules»)
+  if(hq&&(b.qn[q]||1)===1)return mk(hq);
+  const ha=a&&b.aidx[a];if(ha)return mk(ha);
+  if(hq&&!weak)weak=mk(hq)}
+ return weak}
