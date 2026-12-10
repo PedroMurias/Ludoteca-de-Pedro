@@ -14,7 +14,7 @@ async function load(){if(fb)return;await js(SDK+'firebase-app-compat.js');await 
 const LOGO=`<svg viewBox="0 0 48 48" class="plogo" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#lgg)"/><path d="M9 33c5-3 10-3 15 0 5-3 10-3 15 0V17c-5-3-10-3-15 0-5-3-10-3-15 0z" fill="#fff" opacity=".95"/><path d="M24 17v16" stroke="#1d4ed8" stroke-width="1.6"/><path d="M14 27v-3M18 27v-6M30 27v-4M34 27v-7" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 const EYE=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 function loginView(msg){document.body.classList.add('lg');
- app.innerHTML=`<section class="login"><div class="lside"><div class="lbrand">${LOGO}<div><b>Ludoteca</b><span>Panell de seguiment</span></div></div>
+ app.innerHTML=`<section class="login"><div class="lside"><div class="lbrand">${LOGO}<div><b>Panell de seguiment</b><span>Centre d'Estudis Jaume Balmes</span></div></div>
   <h1>Hola! 👋<br><em>Com van els teus alumnes?</em></h1>
   <p class="lsub">Tot el que fan a Explora, SpeakUp! i la resta de jocs, en un sol lloc i d'un cop d'ull.</p>
   <ul class="feats"><li><i>📚</i><div><b>Tots els jocs junts</b><span>Temes, missions, minuts i dies de pràctica</span></div></li><li><i>💡</i><div><b>Alertes</b><span>Qui fa dies que no juga o necessita un cop de mà</span></div></li><li><i>🎓</i><div><b>Resum per a la tutoria</b><span>Un text de cada alumne, llest per copiar</span></div></li></ul>
@@ -101,7 +101,7 @@ const dowOf=dn=>DOW[new Date(dn*864e5).getUTCDay()];
 
 /* ---------- barra superior ---------- */
 function topbar(){const ini=ME.name.split(/[\s.]+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
- $('#top').innerHTML=`<div class="brand"><span class="logo">📊</span><b>Ludoteca · Panell de seguiment</b><span class="school">Centre d'Estudis Jaume Balmes</span></div>
+ $('#top').innerHTML=`<div class="brand">${LOGO}<b>Panell de seguiment</b><span class="school">Centre d'Estudis Jaume Balmes</span></div>
  <div class="tctl">${CLS.length?`<div class="cpills">${CLS.map(c=>`<button data-c="${c.id}" class="${CUR&&c.id===CUR.id?'on':''}">${E(c.name||c.id)}</button>`).join('')}</div>`:''}
  <label class="per">📅<select id="win">${Object.entries(WL).map(([k,v])=>`<option value="${k}" ${+k===WIN?'selected':''}>${v}</option>`).join('')}</select></label></div>
  <div class="me"><span class="mav">${E(ini)}</span><span class="mn">${E(ME.name)}<small>${ME.admin?'Administració':CUR?({tutor:'Tutor/a',staff:'Mestre/a',admin:'Administració'})[role(CUR)]:'Mestre/a'}</small></span><button id="out" title="Surt">⎋ Surt</button></div>`;
@@ -120,7 +120,7 @@ function render(){topbar();const N=ROWS.length,t=T0(),wl=WIN>365?'aquest curs':W
  const top=[...ROWS].map(r=>({r,m:minIn(r)})).filter(x=>x.m>0).sort((a,b)=>b.m-a.m).slice(0,3);
  const first=(ME.name||'').split(/[\s.]+/)[0];const hi=new Date().getHours()<14?'Bon dia':'Bona tarda';
  app.innerHTML=`
- <section class="hero"><div><h1>${hi}, ${E(first.charAt(0).toUpperCase()+first.slice(1))} 👋 · ${E(CUR.name||'')} ${wl}</h1><p>Resum de l'activitat de la classe a tots els jocs de la Ludoteca</p></div>
+ <section class="hero"><div><h1>${hi}, ${E(first.charAt(0).toUpperCase()+first.slice(1))} 👋 · ${E(CUR.name||'')} ${wl}</h1><p>Resum de l'activitat de la classe a tots els jocs</p></div>
   <div class="hnums"><div><b>${act}<small> / ${N}</small></b><span>han jugat · ${pct(act,N)}% dels alumnes</span></div>
   <div><b>${fmt(avgMin)}<small> min</small></b><span>de mitjana per alumne${trend!=null?` · <em class="${trend>=0?'up':'down'}">${trend>=0?'▲ +':'▼ '}${trend}%</em> vs període anterior`:''}</span></div>
   <button class="hpill" data-f="inactive"><i class="pulse"></i>${inact} ${inact==1?'alumne':'alumnes'} sense activitat ⚠</button></div></section>
@@ -175,14 +175,14 @@ function bindTable(){const q=$('#q');if(q)q.oninput=e=>{const v=e.target.value.t
 
 /* ---------- accions de les alertes ---------- */
 function alertAct(a){if(a.act==='profile')return profile(a.r);
- const nom=a.r.name.split(' ')[0];const txt=a.act==='never'?`Hola! Encara no hem vist en/na ${nom} a la Ludoteca (Explora i SpeakUp!). Pot entrar amb el correu ${a.r.email||'de l\'escola'} i la contrasenya de l'agenda. Gràcies!`
-  :`Hola! Fa ${daysSince(a.r.last)} dies que en/na ${nom} no practica a la Ludoteca (Explora i SpeakUp!). Uns minuts al dia l'ajudaran molt. Gràcies!`;
+ const nom=a.r.name.split(' ')[0];const txt=a.act==='never'?`Hola! Encara no hem vist en/na ${nom} a Explora ni a SpeakUp! Pot entrar amb el correu ${a.r.email||'de l\'escola'} i la contrasenya de l'agenda. Gràcies!`
+  :`Hola! Fa ${daysSince(a.r.last)} dies que en/na ${nom} no practica a Explora ni a SpeakUp! Uns minuts al dia l'ajudaran molt. Gràcies!`;
  copy(txt,'Avís copiat: enganxa\'l a l\'agenda o al correu.')}
 function copy(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg),()=>{prompt('Copia aquest text:',t)})}
 
 /* ---------- fitxa de l'alumne ---------- */
 function summaryText(r){const nom=r.name.split(' ')[0],ds=[...daysOf(r)].filter(d=>inWin(d,28)).length,out=[];
- if(!r.last)return `${nom} encara no ha entrat a cap joc de la Ludoteca.`;
+ if(!r.last)return `${nom} encara no ha entrat a cap joc.`;
  out.push(`${nom} ha practicat ${ds} ${ds==1?'dia':'dies'} les últimes 4 setmanes (${fmt(minIn(r,28))} min).`);
  if(r.ex&&r.ex.subj.length){const s=[...r.ex.subj].sort((a,b)=>b.pct-a.pct);const g=s[0],w=s[s.length-1];
   if(g.pct>0)out.push(`A Explora va millor a ${sj(g.k)[1]} (${g.ok}/${g.tot} temes)`+(w!==g?`; li costa més ${sj(w.k)[1]} (${w.ok}/${w.tot})`:'')+'.');

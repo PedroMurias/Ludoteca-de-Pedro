@@ -182,3 +182,4 @@ body.lg main{max-width:none;padding:0;display:block}
  .kpis{grid-template-columns:1fr}.kc{padding:14px 16px}.kc b{font-size:34px}.agrid{grid-template-columns:1fr}
  .bars{gap:3px}.bc span{font-size:9px}.sunums{grid-template-columns:repeat(2,1fr)}.pnum{margin:0}.pf{padding:14px}}
 @media print{body.printing>*:not(.modal){display:none!important}body.printing .modal{position:static;background:none;padding:0;backdrop-filter:none}body.printing .pf{max-height:none;overflow:visible}body.printing .x,body.printing .tut button{display:none}}
+.brand .plogo{width:34px;height:34px;border-radius:10px}
