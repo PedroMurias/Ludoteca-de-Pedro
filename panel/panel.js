@@ -14,28 +14,31 @@ async function load(){if(fb)return;await js(SDK+'firebase-app-compat.js');await 
 const LOGO=`<svg viewBox="0 0 48 48" class="plogo" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#lgg)"/><rect x="11" y="26" width="6" height="12" rx="3" fill="#fff" opacity=".75"/><rect x="21" y="18" width="6" height="20" rx="3" fill="#fff" opacity=".9"/><rect x="31" y="11" width="6" height="27" rx="3" fill="#fde047"/></svg>`;
 const EYE=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 function loginView(msg){document.body.classList.add('lg');
- app.innerHTML=`<section class="login"><div class="lside"><div class="lbrand">${LOGO}<div><b>Ludoteca</b><span>Panell de seguiment</span></div></div>
-  <h1>El progrés de cada alumne, <em>d'un cop d'ull</em>.</h1><p class="lsub">Explora, SpeakUp! i els altres jocs de la Ludoteca en un sol lloc.</p>
-  <ul class="feats"><li><i>📈</i><div><b>Tots els jocs junts</b><span>Temes, missions, minuts i dies de pràctica</span></div></li><li><i>🔔</i><div><b>Alertes</b><span>Qui no juga o qui necessita ajuda</span></div></li><li><i>📝</i><div><b>Informes per a la tutoria</b><span>Un resum escrit de cada alumne</span></div></li></ul>
-  <div class="mock"><div class="mk1"><small>Han jugat aquesta setmana</small><b>21<span>/25</span></b><div class="mbar"><i style="width:84%"></i></div></div><div class="mk2"><span class="md r"></span><div><b>Marc Puig</b><small>No juga des de fa 10 dies</small></div></div><div class="mk3"><span>🥇</span><b>Ona</b><small>195 min</small></div></div>
-  <img class="lbalmes" src="../logo-balmes.png" alt="Centre d'Estudis Jaume Balmes" onerror="this.remove()"></div>
- <div class="lform"><div class="lcard"><div class="lhead">${LOGO}<h2>Entra al panell</h2><p>Amb el teu compte de mestre d'Explora</p></div>
- <form id="lf"><label>Correu de l'escola<input id="em" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="nom.cognom@${DOMAIN}"></label>
-  <label>Contrasenya<div class="pw"><input id="pw" type="password" autocomplete="current-password" placeholder="La teva contrasenya"><button type="button" id="eye" aria-label="Mostra la contrasenya">${EYE}</button></div></label>
-  <p class="err">${E(msg||'')}</p><button class="b1" id="go">Entra →</button></form>
+ app.innerHTML=`<section class="login"><div class="lside">
+  <span class="fl f1">⭐</span><span class="fl f2">🎮</span><span class="fl f3">📚</span><span class="fl f4">🗣️</span><span class="fl f5">🏆</span><span class="fl f6">✏️</span>
+  <div class="lbrand">${LOGO}<div><b>Ludoteca</b><span>el racó dels mestres</span></div></div>
+  <h1>Hola, mestre! 👋<br><em>Com van els teus alumnes?</em></h1>
+  <p class="lsub">Fes una ullada a què han jugat, qui va com un coet 🚀 i qui necessita un empentó.</p>
+  <div class="kids"><img src="../speakup/img/login_kids.webp" alt="" onerror="this.parentNode.remove()">
+   <span class="stkr s1">🔥 5 dies seguits!</span><span class="stkr s2">⭐ 28 estrelles</span><span class="stkr s3">🧭 12 temes superats</span></div>
+  <div class="lfoot"><img class="lbalmes" src="../logo-balmes.png" alt="" onerror="this.remove()"><span>Fet a casa, per al Balmes 💛</span></div></div>
+ <div class="lform"><div class="lcard"><div class="lhead"><span class="wave">👀</span><h2>Entra i fem una ullada</h2><p>Amb el mateix correu i contrasenya d'Explora</p></div>
+ <form id="lf"><label>El teu correu<input id="em" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="nom.cognom@${DOMAIN}"></label>
+  <label>Contrasenya<div class="pw"><input id="pw" type="password" autocomplete="current-password" placeholder="La de sempre 😉"><button type="button" id="eye" aria-label="Mostra la contrasenya">${EYE}</button></div></label>
+  <p class="err">${E(msg||'')}</p><button class="b1" id="go">Som-hi! 🚀</button></form>
  <div class="or"><span>o bé</span></div><button class="b2" id="ms"><svg width="18" height="18" viewBox="0 0 21 21"><rect width="10" height="10" fill="#f25022"/><rect x="11" width="10" height="10" fill="#7fba00"/><rect y="11" width="10" height="10" fill="#00a4ef"/><rect x="11" y="11" width="10" height="10" fill="#ffb900"/></svg>Entra amb Microsoft</button>
- <p class="lock">🔒 Només per a mestres i administració. Els alumnes no hi tenen accés.</p></div></div></section>`;
+ <p class="lock">🔒 Només per a mestres. Els alumnes, a jugar! 😉</p></div></div></section>`;
  $('#eye').onclick=()=>{const p=$('#pw');p.type=p.type==='password'?'text':'password'};
  $('#lf').onsubmit=e=>{e.preventDefault();signPw($('#em').value,$('#pw').value)};$('#ms').onclick=signMs;
  if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('#em').focus(),50)}
 const errTxt=c=>/too-many/.test(c)?'Massa intents. Torna-ho a provar d\'aquí a una estona.':/network/.test(c)?'No hi ha connexió.':/unauthorized-domain/.test(c)?'Aquesta web encara no està autoritzada a Firebase (Authentication → Settings → Authorized domains).':/popup-closed|cancelled/.test(c)?'':'No s\'ha pogut entrar. ('+c+')';
 async function signPw(em,pw){em=String(em||'').trim().toLowerCase();pw=String(pw||'').trim();if(!em||!pw)return say('Escriu el correu i la contrasenya.');
- if(!em.includes('@'))em+='@'+DOMAIN;const btn=$('#go');btn.disabled=true;btn.textContent='Entrant…';
- try{await load()}catch(e){btn.disabled=false;btn.textContent='Entra →';return say('No hi ha connexió.')}
- try{await auth.signInWithEmailAndPassword(em,pw);return}catch(e){const c=e.code||'';if(!/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)){btn.disabled=false;btn.textContent='Entra →';return say(errTxt(c))}}
+ if(!em.includes('@'))em+='@'+DOMAIN;const btn=$('#go');btn.disabled=true;btn.textContent='Un moment… ⏳';
+ try{await load()}catch(e){btn.disabled=false;btn.textContent='Som-hi! 🚀';return say('No hi ha connexió.')}
+ try{await auth.signInWithEmailAndPassword(em,pw);return}catch(e){const c=e.code||'';if(!/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)){btn.disabled=false;btn.textContent='Som-hi! 🚀';return say(errTxt(c))}}
  // primer cop amb contrasenya: igual que a Explora (la contrasenya ha de coincidir amb la del document de mestre)
- const pl=pw.toLowerCase();let u=null;CREATING=true;try{u=(await auth.createUserWithEmailAndPassword(em,pl)).user}catch(e){CREATING=false;btn.disabled=false;btn.textContent='Entra →';return say(/email-already-in-use/.test(e.code||'')?'El correu o la contrasenya no són correctes.':errTxt(e.code||e.message))}
- try{await db.collection('claims').doc(u.uid).set({email:em,pw:pl,t:Date.now()})}catch(e){CREATING=false;try{await u.delete()}catch(x){await auth.signOut()}btn.disabled=false;btn.textContent='Entra →';return say('El correu o la contrasenya no són correctes.')}
+ const pl=pw.toLowerCase();let u=null;CREATING=true;try{u=(await auth.createUserWithEmailAndPassword(em,pl)).user}catch(e){CREATING=false;btn.disabled=false;btn.textContent='Som-hi! 🚀';return say(/email-already-in-use/.test(e.code||'')?'El correu o la contrasenya no són correctes.':errTxt(e.code||e.message))}
+ try{await db.collection('claims').doc(u.uid).set({email:em,pw:pl,t:Date.now()})}catch(e){CREATING=false;try{await u.delete()}catch(x){await auth.signOut()}btn.disabled=false;btn.textContent='Som-hi! 🚀';return say('El correu o la contrasenya no són correctes.')}
  CREATING=false;onUser(auth.currentUser)}
 async function signMs(){try{await load()}catch(e){return say('No hi ha connexió.')}
  const p=new fb.auth.OAuthProvider('microsoft.com');p.addScope('email');p.setCustomParameters({prompt:'select_account',tenant:'organizations'});
