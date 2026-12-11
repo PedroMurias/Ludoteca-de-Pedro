@@ -94,14 +94,26 @@ async function schoolSignOut(){await cloudPush(true);const id=DB.current;try{if(
 /* Login form (used on the welcome page and in a pop-up) */
 const loginForm=()=>`<form class="lform" autocomplete="on"><input class="lem" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="username" placeholder="School email" aria-label="School email">
  <div class="pww"><input class="lpw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button type="button" class="leye" aria-label="Show password"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
- <p class="lerr"></p><button class="btn lbtn">Log in</button></form>`;
+ <p class="lerr"></p><button class="btn lbtn">Log in</button>
+ <div class="lor"><span>or</span></div>
+ <button type="button" class="lgoog"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button></form>`;
+/* Google account (popup; if the browser blocks it, a full-page redirect that is finished in cloudRedirect) */
+async function googleSignIn(){try{await fbLoad()}catch(e){return 'No internet. Connect and try again.'}
+ const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+ try{await fauth.signInWithPopup(p);return ''}catch(e){const c=e&&e.code||e.message||'';
+  if(/popup-closed|cancelled-popup/.test(c))return 'skip';
+  if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)){try{sessionStorage.setItem('su_redir','1');await fauth.signInWithRedirect(p);return 'skip'}catch(e2){sessionStorage.removeItem('su_redir');return 'Sorry, you can\'t log in. ('+(e2.code||e2.message)+')'}}
+  return /network/.test(c)?'No internet.':/unauthorized-domain/.test(c)?'This website is not allowed yet. Tell your teacher.':/operation-not-allowed/.test(c)?'Google login is not available. Use your email and password.':'Sorry, you can\'t log in. ('+c+')'}}
+async function afterLogin(done){if(done)done();document.body.classList.remove('gate');await cloudEnter();if(!S)return;const fresh=!S.xp&&!S.turns;toast('Hi, '+S.name+'! Your progress is saved in your account.');
+ if(fresh)pickAvatar(S.name,av=>{S.av=av;save();hdr();firstHello()});else{location.hash='home';route()}}
+async function cloudRedirect(){let f=null;try{f=sessionStorage.getItem('su_redir');sessionStorage.removeItem('su_redir')}catch(e){}if(!f)return;try{await fbLoad()}catch(e){return}try{const r=await fauth.getRedirectResult();if(r&&r.user)await afterLogin(()=>{document.querySelector('.modal')&&document.querySelector('.modal').remove()})}catch(e){}}
 function bindLogin(root,pre,done){const em=root.querySelector('.lem'),pw=root.querySelector('.lpw'),er=root.querySelector('.lerr'),bt=root.querySelector('.lbtn');
  if(pre){em.value=pre;pw.focus()}else if(matchMedia('(pointer:fine)').matches)em.focus();
  root.querySelector('.leye').onclick=()=>{pw.type=pw.type==='password'?'text':'password'};
  root.querySelector('.lform').onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;bt.textContent='Logging in…';
   const r=await schoolSignIn(em.value,pw.value);if(r){er.textContent=r;bt.disabled=false;bt.textContent='Log in';return}
-  if(done)done();document.body.classList.remove('gate');await cloudEnter();const fresh=!S.xp&&!S.turns;toast('Hi, '+S.name+'! Your progress is saved in your account.');
-  if(fresh)pickAvatar(S.name,av=>{S.av=av;save();hdr();firstHello()});else{location.hash='home';route()}}}
+  await afterLogin(done)};
+ const gb=root.querySelector('.lgoog');gb.onclick=async()=>{er.textContent='';gb.disabled=true;const r=await googleSignIn();gb.disabled=false;if(r==='skip')return;if(r){er.textContent=r;return}await afterLogin(done)}}
 function askLogin(pre){modal(`<img class="gbag" src="img/login_bag.webp" alt=""><h2>Log in with your school account</h2>${loginForm()}<small class="lnote">The same email and password as in Explora</small><button class="seeall" data-x>Cancel</button>`,(m,close)=>{
  m.querySelector('.card').classList.add('lcard');m.querySelector('[data-x]').onclick=close;bindLogin(m,pre,close)})}
 

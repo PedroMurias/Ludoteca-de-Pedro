@@ -173,3 +173,6 @@ body[data-mic=processing] .lipbox img{animation:tilt 1s ease-in-out infinite;tra
 body[data-mic=listening] .who::before{content:"👂";animation:dots 1.2s steps(1) infinite;position:absolute;top:6px;left:calc(50% + 62px);background:#fff;border-radius:14px;padding:4px 10px;font-size:16px;font-weight:900;color:#2f7bf5;box-shadow:0 4px 12px rgba(20,40,90,.18);white-space:nowrap;z-index:3}
 @media(max-width:960px){body[data-mic=listening] .who::before{left:84px;top:-4px}}
 @media (prefers-reduced-motion:reduce){body[data-mic] .lipbox img{animation:none!important}}
+.lor{display:flex;align-items:center;gap:10px;color:#94a3b8;font-weight:800;font-size:13px;margin:4px 0}.lor::before,.lor::after{content:"";flex:1;height:1px;background:#e2e8f0}
+.lgoog{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:13px 16px;font:inherit;font-weight:900;font-size:17px;color:#1e293b;cursor:pointer;box-shadow:0 3px 0 #e2e8f0;transition:background .15s}
+.lgoog:hover{background:#f8fafc}.lgoog:active{transform:translateY(2px);box-shadow:none}.lgoog:disabled{opacity:.6}
