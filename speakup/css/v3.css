@@ -176,3 +176,5 @@ body[data-mic=listening] .who::before{content:"👂";animation:dots 1.2s steps(1
 .lor{display:flex;align-items:center;gap:10px;color:#94a3b8;font-weight:800;font-size:13px;margin:4px 0}.lor::before,.lor::after{content:"";flex:1;height:1px;background:#e2e8f0}
 .lgoog{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:13px 16px;font:inherit;font-weight:900;font-size:17px;color:#1e293b;cursor:pointer;box-shadow:0 3px 0 #e2e8f0;transition:background .15s}
 .lgoog:hover{background:#f8fafc}.lgoog:active{transform:translateY(2px);box-shadow:none}.lgoog:disabled{opacity:.6}
+.lguest{width:100%;border:0;border-radius:16px;padding:14px 16px;font:inherit;font-weight:900;font-size:17px;background:linear-gradient(180deg,#a78bfa,#8b5cf6);color:#fff;box-shadow:0 4px 0 #6d48d8;cursor:pointer}
+.lguest:active{transform:translateY(3px);box-shadow:none}

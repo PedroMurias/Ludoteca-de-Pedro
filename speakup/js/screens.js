@@ -89,11 +89,11 @@ function renderMe(){const L=levelOf(S.xp),done=Object.keys(S.done).length,tot=WO
  <a class="albumlink" href="#album"><span>📒</span><div><b>My sticker album</b><small>${albumCount()} / ${ALLW.length} stickers · ${ALBUM.filter(p=>p.w.every(w=>(S.stickers||{})[w])).length} golden pages</small></div><em>Open ${ARROW}</em></a>
  <section class="trophies"><h2>🏆 My trophies <small>${S.badges.length} / ${BADGES.length}</small></h2><div class="tgrid2">${BADGES.map(b=>{const[i,c]=BI[b[0]]||['🏅','#2b6ff2'];const got=S.badges.includes(b[0]);return `<div class="tro ${got?'got':''}" style="--c:${c}"><span>${got?i:'🔒'}</span><b>${b[1]}</b><small>${b[2]}</small></div>`}).join('')}</div></section>
  <section class="phrases"><h2>📖 My phrase book</h2>${S.words.length?`<div class="words" style="justify-content:flex-start">${S.words.map(w=>`<button data-w="${esc(w)}">${ic('speaker')}${esc(w)}</button>`).join('')}</div>`:'<p style="font-weight:800;color:var(--soft)">Finish a mission to collect your first expressions!</p>'}</section>
- <div class="mebtns"><button class="btn g" id="sw">👥 Switch player</button>${S.uid?`<button class="btn g" id="out">🚪 Log out</button>`:`<button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="login">🎒 School account</button>`}<button class="btn g" id="tch">👩‍🏫 Teacher</button></div></div>`;
+ <div class="mebtns"><button class="btn g" id="sw">👥 Switch player</button>${S.uid?`<button class="btn g" id="out">🚪 Log out</button>`:`<button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="login">☁️ Log in with Google</button>`}<button class="btn g" id="tch">👩‍🏫 Teacher</button></div></div>`;
  for(const b of app.querySelectorAll('[data-w]'))b.onclick=()=>speak(b.dataset.w.replace(/…/g,' '),'arthur');
  document.getElementById('sw').onclick=()=>{location.hash='players'};
  document.getElementById('av').onclick=()=>pickAvatar(S.name,av=>{S.av=av;save();hdr();renderMe()});
- if(S.uid)document.getElementById('out').onclick=()=>askYes('<h2>Log out?</h2><p style="margin:0;font-weight:800">Your progress is saved. To come back, log in with your email and password.</p>').then(y=>{if(y)schoolSignOut()});
+ if(S.uid)document.getElementById('out').onclick=()=>askYes('<h2>Log out?</h2><p style="margin:0;font-weight:800">Your progress is saved. To come back, log in with Google.</p>').then(y=>{if(y)schoolSignOut()});
  else{document.getElementById('code').onclick=showCode;document.getElementById('login').onclick=()=>askLogin()}
  document.getElementById('tch').onclick=()=>{location.hash='teacher'}}
 
@@ -109,7 +109,7 @@ function renderPlayers(){const ps=Object.entries(DB.profiles);document.body.clas
   <h1 class="glogo" aria-label="SpeakUp!">${L.map(([c,col])=>`<span style="color:${col}">${c}</span>`).join('')}</h1>
   <div class="gleft"><img class="gill" src="img/login_kids.webp" alt="Arthur, Emma, Ben and Lily say hello"><h2>Welcome to SpeakUp!</h2><p>Talk, play and travel in English!</p></div>
   <div class="gbox">${ps.length?`<div class="gwho"><b>Continue as</b><div>${ps.map(([id,p])=>`<button data-p="${id}">${pav(p,'pav sm')}<span>${esc(p.name)}</span><i>${STARI}${p.stars}</i></button>`).join('')}</div><em>or</em></div>`:''}
-   <img class="gbag" src="img/login_bag.webp" alt=""><h2>Log in with your school account</h2>${loginForm()}<small class="lnote">The same email and password as in Explora</small></div>
+   <img class="gbag" src="img/login_bag.webp" alt=""><h2>Log in to save your progress</h2>${loginForm()}<small class="lnote">With Google your progress is saved in the cloud. Guests play on this device only.</small></div>
  </section>`;
  for(const b of app.querySelectorAll('[data-p]'))b.onclick=()=>{const id=b.dataset.p;if(DB.profiles[id].uid)return openSchoolPlayer(id);useProfile(id);hdr();location.hash='home';route()};
  bindLogin(app.querySelector('.gbox'))}
