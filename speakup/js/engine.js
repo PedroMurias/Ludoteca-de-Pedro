@@ -32,7 +32,7 @@ function talkUI(){const m=T.mission;
  <div class="micwrap">${RAYS}<button class="mic" id="mic" data-s="ready" aria-label="Tap to speak">${MIC}<span class="lab" id="mst">Tap to speak</span></button></div>
  <div class="note" id="mhint"></div>
  <form class="type" id="typeF"><input id="typeIn" autocomplete="off" placeholder="Or type your answer…" aria-label="Type your answer"><button class="btn b">Send</button></form>
- <div class="tools"><button id="end"><span class="xr">✕</span>${m?'Exit':'End chat'}</button><button id="hint">${ic('bulb')}Help</button><button id="again">${ic('speaker')}Listen again</button><button id="slow" aria-pressed="${slow}">${ic('turtle')}Slower</button>${m&&ST().catalan?`<button id="ca">🗨️ Català</button>`:''}</div></div></section>
+ <div class="tools"><button id="end"><span class="xr">✕</span>${m?'Finish':'End chat'}</button><button id="switchp">👥 Switch player</button><button id="hint">${ic('bulb')}Help</button><button id="again">${ic('speaker')}Listen again</button><button id="slow" aria-pressed="${slow}">${ic('turtle')}Slower</button>${m&&ST().catalan?`<button id="ca">🗨️ Català</button>`:''}</div></div></section>
  ${m?'':`<aside class="buds"><h3>Choose your buddy:</h3>${Object.keys(BUD).map(k=>`<button data-b="${k}" class="${k==T.bud?'on':''}"><span class="av">${avatar(k)}</span>${BUD[k].name}</button>`).join('')}</aside>`}</div>`;
  document.getElementById('mic').onclick=startListen;
  document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const i=document.getElementById('typeIn');const v=i.value.trim();if(!v||micState=='speaking'||micState=='processing')return;i.value='';listenStart=Date.now();userSaid([v],'type')};
@@ -40,6 +40,7 @@ function talkUI(){const m=T.mission;
  document.getElementById('again').onclick=()=>{if(T.last)speak(T.last,T.lastWho||T.bud)};
  document.getElementById('slow').onclick=e=>{slow=!slow;e.currentTarget.setAttribute('aria-pressed',slow)};
  document.getElementById('end').onclick=endTalk;
+ document.getElementById('switchp').onclick=switchPlayer;
  const ca=document.getElementById('ca');if(ca)ca.onclick=()=>toast(m.goal_ca||'Demana ajuda al mestre!');
  for(const b of app.querySelectorAll('[data-b]'))b.onclick=()=>openChat(b.dataset.b);
  document.body.classList.add('playing');updMicHint()}
@@ -48,12 +49,18 @@ function setMic(s){micState=s;document.body.dataset.mic=s;const b=document.getEl
 function add(cls,html){const l=document.getElementById('log');if(!l)return;const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;l.appendChild(d);l.scrollTop=l.scrollHeight;return d}
 function interim(t){let d=document.getElementById('intr');if(!d){d=add('you interim','<span></span>'+USR);if(!d)return;d.id='intr'}d.querySelector('span').textContent=t}
 function clearInterim(){const d=document.getElementById('intr');if(d)d.remove()}
-function botSay(t,who){if(!T)return Promise.resolve();who=who||T.bud;T.last=t;T.lastWho=who;
- const d=add('bot'+(who!=T.bud?' other':''),`${who!=T.bud?`<i class="mini">${avatar(who)}</i>`:''}<span></span><button class="sp" aria-label="Listen">${SPK}</button>`);
- if(d){d.querySelector('span').textContent=t;d.querySelector('.sp').onclick=()=>speak(t,who)}
+/* opts.hide: listening comprehension — the transcript stays hidden until the child has answered
+   once; then a "Show text" button appears (like the CC captions on a call). */
+function botSay(t,who,opts){if(!T)return Promise.resolve();who=who||T.bud;T.last=t;T.lastWho=who;const hide=!!(opts&&opts.hide);
+ const d=add('bot'+(who!=T.bud?' other':''),`${who!=T.bud?`<i class="mini">${avatar(who)}</i>`:''}<span></span>${hide?'<button class="showtext" hidden>👀 Show text</button>':''}<button class="sp" aria-label="Listen">${SPK}</button>`);
+ if(d){const sp=d.querySelector('span');if(hide){sp.textContent='🎧 Listen…';const st=d.querySelector('.showtext');st.onclick=()=>{sp.textContent=t;st.remove()}}else sp.textContent=t;d.querySelector('.sp').onclick=()=>speak(t,who)}
  if(T.call)caption(t);const a=document.getElementById('whoAv');if(a&&who==T.bud&&!a.querySelector('[data-lip]'))a.innerHTML=lipImg(T.bud);return speak(t,who)}
-function chips(list,cost=COST.chip){const c=document.getElementById('chips');if(!c)return;c.innerHTML=list.map(x=>`<button>${esc(x)}</button>`).join('');
- for(const b of c.children)b.onclick=()=>{const v=b.textContent;c.innerHTML='';listenStart=Date.now();if(T&&T.mission)T.help+=cost;userSaid([v],'chip')}}
+/* Help phrases can be read and heard, but tapping one NEVER sends it as the child's own answer:
+   the child still has to say it (or type it themselves). Help is charged when the phrase is shown. */
+function chips(list,cost=COST.chip){const c=document.getElementById('chips');if(!c)return;
+ if(list.length&&T&&T.mission&&cost)T.help+=cost;
+ c.innerHTML=list.map(x=>`<button type="button" aria-label="Listen to the help phrase">🔊 ${esc(x)}</button>`).join('');
+ for(const b of c.children)b.onclick=()=>{speak(b.textContent.replace(/^🔊\s*/,''),T?T.bud:'arthur');toast(voiceReady()?'Now say it with the microphone! 🎙️':'Now type it yourself! ✏️')}}
 
 /* ---------- Being kind & staying on topic ---------- */
 const RUDE=/\b(fuck\w*|shit\w*|bitch\w*|ass ?hole|stupid|idiot\w*|dumb|shut up|hate you|ugly|loser|bastard|damn|crap|sucks?|puta|puto|mierda|joder|gilipollas|imbecil|cabron|polla|tonto|tonta|estupid\w*|merda|collons|capullo|subnormal|retrasad\w*|kill you|caca|culo|pedo)\b/;
@@ -78,7 +85,7 @@ function test(st,t){const toks=t.trim().split(' ').filter(Boolean),n=toks.length
  return null}
 
 /* ---------- Mission flow ---------- */
-function startMission(m){T={mission:m,bud:m.bud,i:0,tries:0,help:0,learned:[],last:'',game:null,finalOk:false,said:[],spoke:0,turns:0};try{const L=[`Welcome to ${m.place||m.title}.`];for(const st of m.steps.slice(0,6))for(const k of ['b','ok','r','line'])if(typeof st[k]=='string'&&!/\{/.test(st[k]))L.push(st[k]);preloadLines(L,m.bud)}catch(x){}talkUI();markStep();
+function startMission(m){T={mission:m,bud:m.bud,i:0,tries:0,help:0,learned:[],last:'',game:null,finalOk:false,said:[],spoke:0,turns:0,stepHow:{}};try{const L=[`Welcome to ${m.place||m.title}.`];for(const st of m.steps.slice(0,6))for(const k of ['b','ok','r','line'])if(typeof st[k]=='string'&&!/\{/.test(st[k]))L.push(st[k]);preloadLines(L,m.bud)}catch(x){}talkUI();markStep();
  S.prog={id:m.id,date:today()};save();
  botSay(`Hi, ${S.name||'friend'}! Welcome to ${m.place||m.title}. Ready? Let's go!`).then(runStep)}
 function markStep(){for(const li of document.querySelectorAll('#chl li')){const i=+li.dataset.i;li.classList.toggle('ok',i<T.i);li.classList.toggle('cur',i==T.i);li.querySelector('b').style.background=i<T.i?'':(i==T.i?'#2b6ff2':'#9db3d6')}
@@ -87,26 +94,29 @@ function runStep(){if(!T||!T.mission)return;const m=T.mission;if(T.i>=m.steps.le
  const st=m.steps[T.i];T.tries=0;markStep();chips([]);board([]);
  if(st.g){startGame(st);return}
  if(st.t=='listen'){runListen(st);return}
- if(st.t=='choose'){botSay(st.b).then(()=>{if(!T)return;const b=document.getElementById('board');b.hidden=false;b.innerHTML=`<div class="bt">Choose one and SAY it!</div><div class="saybubs">${st.opts.map((o,i)=>`<button data-i="${i}"><i>${MIC}</i>${esc(o.say)}</button>`).join('')}</div>`;for(const x of b.querySelectorAll('.saybubs button'))x.onclick=()=>{if(micState=='speaking')return;T.help+=COST.chip;userSaid([st.opts[+x.dataset.i].say],'chip')}});return}
+ if(st.t=='choose'){botSay(st.b).then(()=>{if(!T)return;const b=document.getElementById('board');b.hidden=false;
+  b.innerHTML=`<div class="bt">Choose one, listen to it, then SAY it yourself!</div><div class="saybubs">${st.opts.map((o,i)=>`<button data-i="${i}"><i>${MIC}</i>${esc(o.say)}</button>`).join('')}</div><div class="bt" id="choosenote">${voiceReady()?'Tap one to hear it, then tap the microphone and say it! 🎙️':'No microphone here: tap one to hear it, then type it yourself below. ✏️'}</div>`;
+  for(const x of b.querySelectorAll('.saybubs button'))x.onclick=()=>{for(const y of b.querySelectorAll('.saybubs button'))y.classList.toggle('sel',y===x);speak(st.opts[+x.dataset.i].say,T.bud);
+   const n=document.getElementById('choosenote');if(n)n.textContent=voiceReady()?'🎙️ Now tap the microphone and say it out loud!':'✏️ Now type that sentence yourself below.'}});return}
  if(st.cards)board(st.cards,{title:'Ideas: tap a picture to hear it'});
  else if(st.s&&!st.final){const l=(SLOT[st.s]||[]).filter(w=>VIMG.has(w)||EMO[w]);if(l.length>=3)board(shuffle(l).slice(0,4),{title:'Ideas: tap a picture to hear it'})}
  botSay(st.b)}
 function nextStep(){if(!T)return;T.game=null;T.i++;runStep()}
-function chooseTurn(st,ns){const o=st.opts.find(o=>ns.some(t=>o.k.test(t)))||st.opts.find(o=>{const w=norm(o.say).trim().split(' ');return ns.some(t=>w.filter(x=>t.includes(' '+x+' ')).length/w.length>=.6)});
- if(o){const i=st.opts.indexOf(o);const bt=document.querySelector(`.saybubs button[data-i="${i}"]`);if(bt)bt.classList.add('ok');burst();if(st.final&&T.tries==0)T.finalOk=true;botSay(o.r).then(nextStep);return}
- T.tries++;if(T.tries==1){T.help+=COST.hint;botSay('Choose one of the bubbles and say it!')}else{T.help+=COST.after;const o2=st.opts[0];botSay(`Let's say: “${o2.say}” ${o2.r}`).then(nextStep)}}
-function missionTurn(ns,shown){const st=T.mission.steps[T.i];if(!st||st.g||st.t=='listen')return;if(st.t=='choose'){chooseTurn(st,ns);return}
+function chooseTurn(st,ns,how){const o=st.opts.find(o=>ns.some(t=>o.k.test(t)))||st.opts.find(o=>{const w=norm(o.say).trim().split(' ');return ns.some(t=>w.filter(x=>t.includes(' '+x+' ')).length/w.length>=.6)});
+ if(o){const i=st.opts.indexOf(o);const bt=document.querySelector(`.saybubs button[data-i="${i}"]`);if(bt)bt.classList.add('ok');burst();markStepHow(how);if(st.final&&T.tries==0&&how=='voice')T.finalOk=true;botSay(o.r).then(nextStep);return}
+ T.tries++;if(T.tries==1){T.help+=COST.hint;botSay(voiceReady()?'Choose one of the bubbles, listen to it, then say it with the microphone!':'Choose one of the bubbles and type it yourself!')}else{T.help+=COST.after;const o2=st.opts[0];botSay(`Let's say: “${o2.say}” ${o2.r}`).then(nextStep)}}
+function missionTurn(ns,shown,how){const st=T.mission.steps[T.i];if(!st||st.g||st.t=='listen')return;if(st.t=='choose'){chooseTurn(st,ns,how);return}
  let hit=null,src=ns[0];for(const t of ns){hit=test(st,t);if(hit){src=t;break}}
  if(!hit&&CATW.test(src)){T.tries++;chips([st.m]);botSay(`In English, please! You can say: ${st.m}`);return}
  let rc=recast(src.trim());
  if(!rc&&st.recastPast){const ws=src.trim().split(' ');const pv=new Set(SLOT.pastverbs);if(!ws.some(w=>pv.has(w))){for(const w of ws)if(PRES2PAST[w]){rc={say:`Oh, you ${PRES2PAST[w]}…`,learn:[PRES2PAST[w]]};break}}}
  if(rc)T.learned.push(...rc.learn);
- if(hit){if(st.final&&T.tries==0)T.finalOk=true;if(hit.x){lightCard(hit.x);T.said.push(hit.x)}burst();
+ if(hit){markStepHow(how);if(st.final&&T.tries==0&&how=='voice')T.finalOk=true;if(hit.x){lightCard(hit.x);if(how=='voice')T.said.push(hit.x)}burst();
   let reply=fill(hit.x?st.ok:(st.ok2||st.ok),hit.x);
   if(st.t=='guess'){const g=(st.guess||[]).find(([j,re])=>re.test(src));reply=g?`Is it ${art(g[0]).toLowerCase()} ${g[0]}? ${st.ok}`:`Hmm… I'm not sure! ${st.ok} Tell me the answer!`}
-  if(T.tries==0)skillLog(T.mission,st,true);
+  if(T.tries==0&&how=='voice')skillLog(T.mission,st,true);
   botSay((rc?rc.say+' ':'')+reply).then(nextStep)}
- else{T.tries++;if(T.tries==1)skillLog(T.mission,st,false,src);
+ else{T.tries++;if(T.tries==1&&how=='voice')skillLog(T.mission,st,false,src);
   if(T.tries==1){T.help+=COST.hint;botSay("Hmm, let's try again! "+st.b);chips([st.m])}
   else{T.help+=COST.after;botSay(`Good try! You can say: “${st.m}”`).then(nextStep)}}}
 function showHint(){if(!T)return;
@@ -115,22 +125,26 @@ function showHint(){if(!T)return;
  else{const q=T.q;if(q){chips([q.h]);botSay('Try: '+q.h)}}}
 /* listening comprehension step */
 function runListen(st){T.lt=0;add('game',`<span class="gtag">${ic('speaker')}Listening</span><b>Listen carefully!</b>`);
- botSay(st.b,st.who||T.bud).then(()=>{if(!T)return;botSay(st.q).then(()=>{if(!T)return;optsBoard(shuffleIdx(st),st.q,(i,el)=>listenPick(st,i,el))})})}
+ botSay(st.b,st.who||T.bud,{hide:1}).then(()=>{if(!T)return;botSay(st.q,T.bud,{hide:1}).then(()=>{if(!T)return;optsBoard(shuffleIdx(st),'🎧 Listen and choose',(i,el)=>listenPick(st,i,el))})})}
+function enableShowText(){for(const b of document.querySelectorAll('.showtext'))b.hidden=false}
 function shuffleIdx(st){st._ord=shuffle(st.opts.map((_,i)=>i));return st._ord.map(i=>st.opts[i])}
-function listenPick(st,i,el){if(micState=='speaking')return;const real=st._ord[i];if(T.lt==0)skillLog(T.mission,st,real==st.a,st.opts[real]);
+function listenPick(st,i,el){if(micState=='speaking')return;enableShowText();const real=st._ord[i];if(T.lt==0)skillLog(T.mission,st,real==st.a,st.opts[real]);
  if(real==st.a){el.classList.add('ok');burst();T.turns++;botSay(`${pick(PRAISE)} ${st.opts[st.a]}!`).then(nextStep)}
  else{el.classList.add('no');T.lt++;
-  if(T.lt==1){T.help+=COST.listen1;botSay("Not quite. Listen again!").then(()=>botSay(st.b,st.who||T.bud))}
+  if(T.lt==1){T.help+=COST.listen1;botSay("Not quite. Listen again!").then(()=>botSay(st.b,st.who||T.bud,{hide:1}))}
   else{T.help+=COST.listen2-COST.listen1;botSay(`The answer is: ${st.opts[st.a]}.`).then(nextStep)}}}
-function userSaid(alts,how){if(!T)return;window.__kidAt=Date.now();if(T.first){setMic('ready');firstSaid(alts);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
+function userSaid(alts,how){if(!T)return;window.__kidAt=Date.now();if(T.first){setMic('ready');firstSaid(alts,how);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
+ /* "Choose and say" must really be said: typing is only accepted when there is no usable microphone. */
+ if(how=='type'&&voiceReady()&&T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='choose'&&!T.game){toast('🎙️ Tap the microphone and say it out loud!');setMic('ready');return}
  const shown=alts[0];const d=add('you','<span></span>'+USR);if(d)d.querySelector('span').textContent=shown;S.turns++;chips([]);
- if(how=='voice')T.spoke++;T.turns++;
+ if(how=='voice'){T.spoke++;S.vturns=(S.vturns||0)+1}T.turns++;
  const ns=alts.map(norm);if(!S.days.includes(today()))S.days.push(today());save();setMic('ready');
  if(RUDE.test(ns.join(' '))){if(T.call)caption(shown,'you');rudeReply();return}
- if(how!='chip'){const got=collect(ns);if(T.mission)T.stk=(T.stk||[]).concat(got)}
+ /* Stickers are for words the child SAYS: copying/typing a word does not win its sticker. */
+ if(how=='voice'){const got=collect(ns);if(T.mission)T.stk=(T.stk||[]).concat(got)}
  if(T.call)caption(shown,'you');
- if(modeSaid(ns))return;
- if(T.game)gameSaid(ns);else if(T.mission)missionTurn(ns,shown);else chatTurn(ns)}
+ if(modeSaid(ns,how))return;
+ if(T.game)gameSaid(ns,how);else if(T.mission)missionTurn(ns,shown,how);else chatTurn(ns)}
 
 /* ---------- Mini-games ---------- */
 const GNAME={tap:'Listen and tap!',say:'What is it? Say the word!',repeat:'Repeat after me!',qa:'Quick answers!',quiz:'Listen and choose!'};
@@ -144,44 +158,59 @@ function gameRound(){const g=T.game;if(!g)return;
  if(g.round>=g.rounds){board([]);chips([]);const miss=g.rounds-g.good;T.help+=Math.max(0,miss-1)*COST.game;
   botSay(`${pick(PRAISE)} You got ${g.good} out of ${g.rounds}!`).then(nextStep);return}
  g.tries=0;
- if(g.type=='tap'){const pool=shuffle(g.set);g.target=pool[0];const opts=shuffle(pool.slice(0,Math.min(4,pool.length)));board(opts,{nolabel:true,title:`Round ${g.round+1} of ${g.rounds}: listen and tap`,onTap:tapCard});botSay(pick([`Where is the ${vlabel(g.target)}?`,`Find the ${vlabel(g.target)}!`,`Tap the ${vlabel(g.target)}.`]))}
+ if(g.type=='tap'){const pool=shuffle(g.set);g.target=pool[0];const opts=shuffle(pool.slice(0,Math.min(4,pool.length)));board(opts,{nolabel:true,title:`Round ${g.round+1} of ${g.rounds}: listen and tap`,onTap:tapCard});botSay(pick([`Where is the ${vlabel(g.target)}?`,`Find the ${vlabel(g.target)}!`,`Tap the ${vlabel(g.target)}.`]),T.bud,{hide:1})}
  else if(g.type=='say'){const pool=shuffle(g.set);g.target=pool[0];board([g.target],{nolabel:true,big:true,title:`Round ${g.round+1} of ${g.rounds}: say what you see`,onTap:()=>speak('What is it?',T.bud)});botSay(pick(["What's this?","What can you see?","What is it?"]))}
  else if(g.type=='qa'){const it=g.items[g.round];g.cur=it;const prompt=fill(g.st.ask||'{p}',it[0]).replace(it[0].toLowerCase(),it[0]);
   const b=document.getElementById('board');b.hidden=false;b.innerHTML=`<div class="bt">Round ${g.round+1} of ${g.rounds}</div><div class="qa">${esc(g.st.full?it[0]:it[0])}</div>`;
   botSay(g.st.ask?g.st.ask.replace('{p}',it[0]):it[0])}
  else if(g.type=='quiz'){const it=g.items[g.round];g.cur=it;const ord=shuffle(it[2].map((_,i)=>i));g.ord=ord;
-  botSay(it[0]).then(()=>{if(!T||!T.game)return;optsBoard(ord.map(i=>it[2][i]),`Round ${g.round+1} of ${g.rounds}: ${it[1]}`,(i,el)=>quizPick(i,el))})}}
-function quizPick(i,el){const g=T.game;if(!g||micState=='speaking')return;const it=g.cur,real=g.ord[i];
+  botSay(it[0],T.bud,{hide:1}).then(()=>{if(!T||!T.game)return;optsBoard(ord.map(i=>it[2][i]),`Round ${g.round+1} of ${g.rounds}: ${it[1]}`,(i,el)=>quizPick(i,el))})}}
+function quizPick(i,el){const g=T.game;if(!g||micState=='speaking')return;enableShowText();const it=g.cur,real=g.ord[i];
  if(real==it[3]){el.classList.add('ok');g.good+=g.tries?0:1;g.round++;burst();speak(pick(['Yes!','Correct!','Right!']),T.bud).then(gameRound)}
  else{el.classList.add('no');g.tries++;if(g.tries>=2){g.round++;botSay(`It's “${it[2][it[3]]}”. ${it[0]}`).then(gameRound)}else speak('Try again!',T.bud).then(()=>speak(it[0],T.bud))}}
-function tapCard(w,el){const g=T.game;if(!g||g.type!='tap'||micState=='speaking')return;
+function tapCard(w,el){const g=T.game;if(!g||g.type!='tap'||micState=='speaking')return;enableShowText();
  if(w==g.target){el.classList.add('ok');g.good+=g.tries?0:1;g.round++;burst();speak(`Yes! ${vlabel(w)}!`,T.bud).then(gameRound)}
  else{el.classList.add('no');setTimeout(()=>el.classList.remove('no'),500);g.tries++;speak(`That's ${aOrAn(vlabel(w))}. Try again: ${vlabel(g.target)}.`,T.bud)}}
 const aOrAn=w=>/^[A-Z]/.test(w)?w:(SLOT.hobbies||[]).includes(w)||/s$/.test(w)?w:(/^[aeiou]/.test(w)?'an ':'a ')+w;
-function gameSaid(ns){const g=T.game;
+function gameSaid(ns,how){const g=T.game;
  if(g.type=='repeat'){const tw=norm(g.line).trim().split(' ');let best=0;for(const t of ns){const s=t.trim().split(' ');const hit=tw.filter(w=>s.includes(w)||s.some(k=>k.length>=4&&lev(k,w)<=1)).length;best=Math.max(best,hit/tw.length)}
   const n=best>=.9?3:best>=.6?2:best>=.3?1:0;
-  const cl=colorLine(g.line,ns);add('game cline',`<span class="gstars">${starsRow(Math.max(n,1))}</span><b class="cl">${cl.html}</b>`);
-  if(n>=2||g.tries>=1){chips([]);if(n>=2)burst();else T.help+=COST.game;botSay(n>=2?pick(PRAISE):`Good try! Listen: ${g.line}`).then(nextStep)}
+  const cl=colorLine(g.line,ns);
+  if(how!='voice'){/* Copying the line by typing is writing practice, not pronunciation: no speaking stars. */
+   add('game cline',`<span>✏️</span><b>Writing practice!</b><b class="cl">${cl.html}</b>`);
+   if(n>=2||g.tries>=1){chips([]);markStepHow(how);T.help+=COST.model;botSay(voiceReady()?'Good writing! ✏️ Next time, say it out loud to win speaking stars.':'Good writing! ✏️').then(nextStep)}
+   else{g.tries++;botSay('Almost! Look at the orange words and try again.')}return}
+  add('game cline',`<span class="gstars">${starsRow(Math.max(n,1))}</span><b class="cl">${cl.html}</b>`);
+  if(n>=2||g.tries>=1){chips([]);markStepHow(how);if(n>=2)burst();else T.help+=COST.game;botSay(n>=2?pick(PRAISE):`Good try! Listen: ${g.line}`).then(nextStep)}
   else{g.tries++;botSay(`Almost! Look at the orange words. Listen again: ${g.line}`)}return}
  if(g.type=='say'){const w=g.target;const hit=ns.some(t=>t.includes(' '+w+' ')||t.includes(' '+plural(w)+' '));
-  if(hit){g.good+=g.tries?0:1;g.round++;lightCard(w);burst();botSay(`Yes! It's ${aOrAn(vlabel(w))}!`).then(gameRound)}
+  if(hit){markStepHow(how);g.good+=g.tries?0:1;g.round++;lightCard(w);burst();botSay(`Yes! It's ${aOrAn(vlabel(w))}!`).then(gameRound)}
   else{g.tries++;if(g.tries>=2){g.round++;botSay(`It's ${aOrAn(vlabel(w))}. Say it with me: ${vlabel(w)}!`).then(gameRound)}else{botSay('Try again! Look carefully.');chips([vlabel(w)])}}return}
  if(g.type=='qa'){const it=g.cur;const ok=ns.some(t=>it[1].some(a=>t.includes(' '+a+' ')||t.trim().split(' ').some(k=>k.length>=5&&lev(k,a)<=1)));
-  if(ok){g.good+=g.tries?0:1;g.round++;burst();botSay(`${pick(['Yes!','Correct!','Right!'])} ${it[1][0]}!`).then(gameRound)}
+  if(ok){markStepHow(how);g.good+=g.tries?0:1;g.round++;burst();botSay(`${pick(['Yes!','Correct!','Right!'])} ${it[1][0]}!`).then(gameRound)}
   else{g.tries++;if(g.tries>=2){g.round++;botSay(`The answer is: ${it[1][0]}.`).then(gameRound)}else{botSay('Try again!');chips([it[1][0]],0)}}return}
  if(g.type=='tap'||g.type=='quiz'){botSay('Tap your answer!')}}
 function burst(){const b=document.querySelector('.chatcol');if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=document.createElement('div');d.className='burst';d.innerHTML=Array.from({length:14},(_,i)=>`<i style="--a:${i*26}deg;--c:${['#ffc21a','#2b6ff2','#2fc38b','#ff6b5b','#8b6cf0'][i%5]}"></i>`).join('');b.appendChild(d);setTimeout(()=>d.remove(),900)}
 
 /* ---------- Stars & end of mission ---------- */
-function missionStars(){const h=T.help;const hasFinal=T.mission.steps.some(s=>s.final);
- if(h<1&&(T.finalOk||!hasFinal))return 3;if(h<2.5)return 2;return 1}
-function finishMission(){const m=T.mission,n=missionStars(),prev=S.done[m.id]||0;
+/* How each speaking step was answered. Listening steps (listen/tap/quiz) are answered by tapping
+   and do not count here. A step answered by typing can never be upgraded by later voice rounds. */
+function markStepHow(how){if(!T||!T.mission)return;T.stepHow=T.stepHow||{};
+ if(how!='voice')T.stepHow[T.i]='type';else if(!T.stepHow[T.i])T.stepHow[T.i]='voice'}
+function voiceShare(){const total=T.mission.steps.filter(s=>s.t!='listen'&&s.g!='tap'&&s.g!='quiz').length;
+ if(!total)return 1;return Object.values(T.stepHow||{}).filter(x=>x=='voice').length/total}
+/* Speaking is what scores: 3 stars only when every speaking step was said out loud (and little help
+   was used); 2 stars when at least half were said; copying/typing everything earns 1 star. */
+function missionStars(){const h=T.help;const hasFinal=T.mission.steps.some(s=>s.final);const share=voiceShare();
+ let n=(h<1&&(T.finalOk||!hasFinal))?3:(h<2.5?2:1);
+ if(share<.5)n=Math.min(n,1);else if(share<1)n=Math.min(n,2);
+ return n}
+function finishMission(){const m=T.mission,n=missionStars(),share=voiceShare(),prev=S.done[m.id]||0;
  S.done[m.id]=Math.max(prev,n);S.prog=null;addWords(m.learn.concat(T.learned));
  for(const w of T.said)S.weak[w]=0;
  const xp=prev?(n>prev?(n-prev)*10+10:15):20+10*n;
  const nb=reward(Math.max(0,n-prev)*10+(prev?0:10),xp);
- const said=[...new Set(T.said)],stk=T.stk||[];T=null;document.body.classList.remove('playing');renderWin(m,n,xp,said,nb,stk)}
+ const said=[...new Set(T.said)],stk=T.stk||[];T=null;document.body.classList.remove('playing');renderWin(m,n,xp,said,nb,stk,share)}
 
 /* ---------- Free chat ---------- */
 function openChat(k){T={mission:null,bud:k,qi:0,order:Q[k].map((_,i)=>i).sort(()=>Math.random()-.5),n:0,last:'',spoke:0,turns:0};talkUI();T.q=Q[k][T.order[0]];chatCards();
@@ -197,6 +226,7 @@ function chatTurn(ns){const q=T.q;const t=ns[0];let hit=null;for(const x of ns){
  if(T.n>=7){if(hit&&hit.x)lightCard(hit.x);botSay(r+` That was a great chat, ${S.name}! See you next time!`).then(()=>{if(T)endTalk()});return}
  T.qi=(T.qi+1)%T.order.length;T.q=Q[T.bud][T.order[T.qi]];if(hit&&hit.x)lightCard(hit.x);botSay(r).then(()=>{if(!T)return;chatCards();botSay(T.q.q)})}
 function chatCards(){const q=T.q;const l=q&&q.s?shuffle(SLOT[q.s].filter(w=>VIMG.has(w)||COLHEX[w])).slice(0,6):[];board(l,{title:l.length?'Ideas: tap a picture to hear it':''})}
+function switchPlayer(){voiceStop();if(micState=='listening')stopListen();T=null;micState='ready';document.body.classList.remove('playing');location.hash='players';route()}
 function endTalk(){voiceStop();if(micState=='listening')stopListen();const wasChat=T&&!T.mission;const n=T?T.n||0:0;T=null;micState='ready';document.body.classList.remove('playing');
  if(wasChat&&n>0)setTimeout(()=>{modal(`${full('arthur','win')}<h2>Great chat!</h2><p style="margin:0;font-weight:800">You answered ${n} question${n>1?'s':''}. Keep talking every day!</p><a class="btn" href="#home">Back to Home</a>`,(m,close)=>{m.querySelector('a').onclick=close})},60)
  location.hash='home';if(location.hash=='#home')route()}

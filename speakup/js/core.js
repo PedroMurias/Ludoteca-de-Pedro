@@ -63,7 +63,7 @@ function levelOf(xp){let lv=1,need=50,base=0,step=50;while(xp>=base+need){base+=
 const LVNAMES=['Explorer','Traveller','Adventurer','Navigator','Captain','Pathfinder','Globetrotter','Legend'];
 const lvName=lv=>LVNAMES[Math.min(LVNAMES.length-1,lv-1)];
 const BADGES=[
- ['first','First words','Say your first sentence',()=>S.turns>=1],
+ ['first','First words','Say your first sentence out loud',()=>(S.vturns||0)>=1],
  ['mission','First mission','Complete a mission',()=>Object.keys(S.done).length>=1],
  ['perfect','Perfect stop','Get 3 stars in a mission',()=>Object.values(S.done).some(n=>n>=3)],
  ['ten','Chatterbox','Talk for 10 minutes',()=>S.sec>=600],
@@ -147,6 +147,10 @@ if(window.claude&&window.claude.use){window.claude.use('dictation').then(d=>{if(
  d.onPartial(({text})=>interim(dictBuf+' '+text));d.onFinal(({text})=>{dictBuf+=' '+text;interim(dictBuf)});
  d.onState(({state})=>{if(state=='idle'&&micState=='listening')heard([dictBuf.trim()])});updMicHint()}).catch(()=>{})}
 function canMic(){return !!dict||(!!SR&&!srBroken)}
+/* The microphone exists but could not be used (blocked, missing, offline, or we never hear the child):
+   only then may "say it" steps be answered by typing instead of by voice. */
+let micFailed=false;
+const voiceReady=()=>canMic()&&!micFailed;
 function startListen(){if(micState=='speaking'){voiceStop();setMic('ready')}
  if(micState=='listening'){stopListen();return}
  if(micState!='ready')return;
@@ -159,13 +163,13 @@ function startListen(){if(micState=='speaking'){voiceStop();setMic('ready')}
   rec.onend=()=>{clearTimeout(silenceT);if(micState=='listening'){if(!alts.length&&last)alts=[last];heard(alts)}};
   rec.start();listenStart=Date.now();setMic('listening');
   silenceT=setTimeout(()=>{if(micState=='listening'){try{rec.stop()}catch(e){}}},8000)}catch(e){srBroken=true;noMic()}}
-function micHelp(kind){document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
+function micHelp(kind){micFailed=true;document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
 function stopListen(){if(dict&&micState=='listening'){dict.stop().catch(()=>{})}else if(rec){try{rec.stop()}catch(e){}}}
 function heard(alts){(()=>{const d=Math.min(30,Math.round((Date.now()-listenStart)/1000));S.sec+=d;S.secd=S.secd||{};S.secd[today()]=(S.secd[today()]||0)+d})();const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
- if(!a.length){setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2)document.body.classList.remove('hasmic');botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
+ if(!a.length){setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2){micFailed=true;document.body.classList.remove('hasmic')}botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
  window._miss=0;
  setMic('processing');const w=document.getElementById('whoAv');if(w&&T)w.innerHTML=full(T.bud,'think');setTimeout(()=>userSaid(a,'voice'),500)}
-function noMic(quiet){document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
+function noMic(quiet){micFailed=true;document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
 
 /* ---------- Small UI helpers ---------- */
 function toast(t){const d=document.createElement('div');d.className='card toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}

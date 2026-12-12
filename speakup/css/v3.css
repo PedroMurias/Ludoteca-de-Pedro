@@ -178,3 +178,15 @@ body[data-mic=listening] .who::before{content:"👂";animation:dots 1.2s steps(1
 .lgoog:hover{background:#f8fafc}.lgoog:active{transform:translateY(2px);box-shadow:none}.lgoog:disabled{opacity:.6}
 .lguest{width:100%;border:0;border-radius:16px;padding:14px 16px;font:inherit;font-weight:900;font-size:17px;background:linear-gradient(180deg,#a78bfa,#8b5cf6);color:#fff;box-shadow:0 4px 0 #6d48d8;cursor:pointer}
 .lguest:active{transform:translateY(3px);box-shadow:none}
+
+/* ===== Speaking scores, listening transcripts, exits, world choice ===== */
+.ludobtn{display:inline-flex;align-items:center;min-height:46px;padding:6px 16px;border-radius:99px;font-weight:900;text-decoration:none;color:#18336b;background:#fff;border:2px solid #e2ecfb;box-shadow:0 2px 6px rgba(40,90,200,.08);white-space:nowrap}
+@media(max-width:820px){.ludobtn{min-height:40px;padding:4px 10px;font-size:14px}}
+.msg .showtext{flex:none;order:1;min-height:40px;padding:4px 14px;border-radius:99px;background:#eef4ff;color:#1d55d6;font-weight:900;border:2px solid #c9dcff}
+.saybubs button.sel{border-color:#2b6ff2;box-shadow:0 4px 0 #2b6ff2,0 0 0 3px #cfe2ff}
+.worldpick{display:grid;gap:12px;width:100%}
+.worldpick button{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left;padding:16px 18px;border-radius:20px;background:#fff;border:2.5px solid #d5e5ff;box-shadow:0 4px 0 #dbe7fa;color:#13254a}
+.worldpick button span{grid-row:span 2;font-size:40px}
+.worldpick button b{font-family:"Baloo 2",Nunito,sans-serif;font-size:24px;line-height:1.1}
+.worldpick button small{font-weight:800;color:var(--soft)}
+.worldpick button:hover{border-color:#9cc4ff;transform:translateY(-2px)}
