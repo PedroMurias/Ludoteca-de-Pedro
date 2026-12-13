@@ -36,7 +36,7 @@ text-shadow:0 -2px 0 #4a230b,0 2px 0 rgba(255,230,180,.35),0 0 18px rgba(255,190
 h1::before,h1::after{content:"";position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4e1b0,#a4864a 55%,#4f3a16);box-shadow:0 1px 1px rgba(0,0,0,.6)}
 h1::before{left:12px}h1::after{right:12px}
 /* destacado */
-.hero{position:relative;border-radius:22px;overflow:hidden;height:clamp(250px,42vw,280px);border:5px solid color-mix(in srgb,var(--a) 55%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--b) 70%,#000),0 10px 0 color-mix(in srgb,var(--b) 55%,#000),0 28px 40px -12px rgba(0,0,0,.75);isolation:isolate}
+.hero{position:relative;border-radius:22px;overflow:hidden;height:clamp(290px,46vw,320px);border:5px solid color-mix(in srgb,var(--a) 55%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--b) 70%,#000),0 10px 0 color-mix(in srgb,var(--b) 55%,#000),0 28px 40px -12px rgba(0,0,0,.75);isolation:isolate}
 .hero::after{content:"";position:absolute;inset:0;border-radius:17px;pointer-events:none;box-shadow:inset 0 4px 0 rgba(255,255,255,.45),inset 0 -6px 0 rgba(0,0,0,.18),inset 0 0 30px rgba(0,0,0,.25)}
 .scene{position:absolute;inset:0;z-index:-1}
 .scene svg{width:100%;height:100%;display:block}
@@ -47,7 +47,11 @@ h1::before{left:12px}h1::after{right:12px}
 @keyframes bob{50%{transform:translate(-50%,-8px)}}
 .spark{position:absolute;width:16px;height:16px;fill:#fff;animation:tw 2.4s ease-in-out infinite}
 @keyframes tw{50%{opacity:.25;transform:scale(.6)}}
-.hname{position:absolute;left:0;right:0;bottom:74px;text-align:center;font:800 clamp(24px,4.4vw,30px)/1.1 "Baloo 2",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.55);padding:0 12px}
+.hname{position:absolute;left:0;right:0;bottom:112px;text-align:center;font:800 clamp(24px,4.4vw,30px)/1.1 "Baloo 2",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.55);padding:0 12px}
+.hmeta{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);max-width:calc(100% - 110px);text-align:center;font-weight:700;font-size:15px;line-height:1.25;background:rgba(10,16,34,.55);border-radius:99px;padding:4px 14px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.meta{display:grid;gap:1px;text-align:center;font-weight:700;font-size:13.5px;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.meta .acc{font-size:12.5px;opacity:.95}
+a.t{text-decoration:none;color:#fff}
 .play{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:180px;min-height:48px;padding:0 30px;border-radius:14px;background:linear-gradient(#fff,#e9edf5);color:#14213d;font:700 24px "Barlow Semi Condensed",sans-serif;text-decoration:none;display:grid;place-items:center;box-shadow:0 5px 0 #b9c1d3,0 12px 20px rgba(0,0,0,.35);transition:transform .12s,box-shadow .12s}
 .play:hover{transform:translate(-50%,-2px)}
 .play:active{transform:translate(-50%,3px);box-shadow:0 2px 0 #b9c1d3,0 6px 12px rgba(0,0,0,.35)}
@@ -56,13 +60,13 @@ h1::before{left:12px}h1::after{right:12px}
 .arr svg{width:20px;height:20px}.arr.l{left:10px}.arr.r{right:10px}
 /* rejilla */
 .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin:18px 0 0;padding:0;list-style:none}
-.t{--d:color-mix(in srgb,var(--a) 62%,#000);position:relative;width:100%;min-height:136px;border:0;border-radius:16px;padding:8px 8px 10px;background:radial-gradient(rgba(255,255,255,.28) 1.6px,transparent 2.2px) 0 0/14px 14px,radial-gradient(rgba(0,0,0,.16) 1.6px,transparent 2.2px) 1px 1.5px/14px 14px,radial-gradient(120% 90% at 25% 0%,color-mix(in srgb,var(--a) 70%,#fff),transparent 60%),linear-gradient(170deg,color-mix(in srgb,var(--a) 92%,#fff),var(--a) 50%,color-mix(in srgb,var(--a) 78%,#000));box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -5px 0 rgba(0,0,0,.16),inset 0 0 0 1.5px rgba(255,255,255,.22),inset 0 -18px 24px -14px rgba(0,0,0,.25),0 8px 0 color-mix(in srgb,var(--a) 50%,#000),0 16px 22px -6px rgba(0,0,0,.65);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s,box-shadow .15s}
+.t{--d:color-mix(in srgb,var(--a) 62%,#000);position:relative;width:100%;height:100%;min-height:196px;border:0;border-radius:16px;padding:8px 8px 10px;background:radial-gradient(rgba(255,255,255,.28) 1.6px,transparent 2.2px) 0 0/14px 14px,radial-gradient(rgba(0,0,0,.16) 1.6px,transparent 2.2px) 1px 1.5px/14px 14px,radial-gradient(120% 90% at 25% 0%,color-mix(in srgb,var(--a) 70%,#fff),transparent 60%),linear-gradient(170deg,color-mix(in srgb,var(--a) 92%,#fff),var(--a) 50%,color-mix(in srgb,var(--a) 78%,#000));box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -5px 0 rgba(0,0,0,.16),inset 0 0 0 1.5px rgba(255,255,255,.22),inset 0 -18px 24px -14px rgba(0,0,0,.25),0 8px 0 color-mix(in srgb,var(--a) 50%,#000),0 16px 22px -6px rgba(0,0,0,.65);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s,box-shadow .15s}
 .t::before{content:"";position:absolute;left:6px;right:6px;top:4px;height:42%;border-radius:12px 12px 40% 40%/12px 12px 18px 18px;background:linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,0));pointer-events:none}
 .t>*{position:relative}
 .grid li{flex:0 0 calc((100% - 32px)/3)}
 .disc{display:grid;place-items:center;transform:rotate(-6deg);transition:transform .2s;filter:drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 5px 6px rgba(0,0,0,.38))}
 .disc svg{width:100%;height:100%;overflow:visible}
-.t .disc{width:clamp(64px,11.5vw,80px);height:clamp(64px,11.5vw,80px)}
+.t .disc{width:clamp(56px,10vw,70px);height:clamp(56px,10vw,70px)}
 .grid li:nth-child(even) .disc{transform:rotate(6deg)}
 .t:hover .disc{transform:rotate(4deg) scale(1.06)}
 .t b{font-weight:700;font-size:clamp(15px,2.6vw,20px);line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.35);text-align:center}
@@ -87,6 +91,7 @@ footer{margin-top:40px;background:rgba(8,6,12,.7);backdrop-filter:blur(6px);text
     <svg class="spark" style="left:61%;top:16px" viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
     <svg class="spark" style="left:34%;top:96px;animation-delay:1.1s;width:11px;height:11px" viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
     <div class="hname" id="hname"></div>
+    <div class="hmeta" id="hmeta"></div>
     <a class="play" id="play" target="_blank" rel="noopener">Jugar</a>
     <button class="arr l" id="prev" aria-label="Juego anterior"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="arr r" id="next" aria-label="Juego siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -110,14 +115,17 @@ paths:`<svg viewBox="0 0 64 64" ${S}><path d="M30 6v52M20 58h20"/><path d="M14 1
 piano:`<svg viewBox="0 0 64 64" ${S}><rect x="6" y="14" width="52" height="38" rx="6" fill="rgba(255,255,255,.18)"/><path d="M19 14v38M32 14v38M45 14v38"/><rect x="15" y="14" width="7" height="22" rx="1.5" fill="#fff" stroke="none"/><rect x="28" y="14" width="7" height="22" rx="1.5" fill="#fff" stroke="none"/><rect x="41" y="14" width="7" height="22" rx="1.5" fill="#fff" stroke="none"/></svg>`
 };
 const CATS=[['all','Todos'],['cole','Para el cole'],['video','Videojuegos'],['musica','Música']];
+/* curso = para quién es · mat = materia · dur = duración orientativa de una partida/sesión ·
+   acc = si necesita el correo del colegio (verificado en cada juego; «invitado» = se puede entrar sin correo) */
 const G=[
-{id:'explora',n:'Explora Primària',cat:'cole',t:'Práctica gamificada · 1º Primària a 2º ESO',d:'Mapas por unidad del libro con estaciones de Català, Castellano, English y Mates. Cuentas de clase, progreso y dificultad adaptativa.',u:'https://explora-primaria.netlify.app/',a:'#ff8a3d',b:'#e8456b',i:'compass',s:'Online'},
-{id:'gran-repte',n:'El Gran Repte',cat:'cole',t:'Concurso de preguntas',d:'Ràfega, Rosco, duelos y minijuegos con clasificación de clase. Entra con tu cuenta de Explora o juega como invitado.',u:'https://pedromurias.github.io/gran-repte-6/',a:'#37b5ff',b:'#5b4be8',i:'trophy',s:'Online'},
-{id:'biblioteca',n:'Biblioteca Màgica',cat:'cole',t:'Libros por capítulos · 1º a 6º',d:'Historias inventadas que se leen deslizando páginas, con preguntas en cada capítulo, diccionario y minijuegos de lectura.',u:'https://biblioteca-magica.pmurias6.workers.dev/',a:'#c98a3b',b:'#7a3e2a',i:'book',s:'Online'},
-{id:'medi-lab',n:'Medi·Lab 3D',cat:'cole',t:'Laboratorios 3D · Medi 6º',d:'Un laboratorio científico en 3D con una puerta para cada tema del libro: el cuerpo humano, el universo, la historia y más.',u:'https://pedromurias.github.io/medi-lab-3d/',a:'#18c6a3',b:'#13608c',i:'atom',s:'Online'},
-{id:'speakup',n:'SpeakUp!',cat:'cole',t:'Speaking en inglés · 1º a 6º',d:'Habla en inglés con Arthur, Emma, Ben y Lily: videollamadas, misiones por el mundo (6º, A2), álbum de pegatinas y juegos de voz como la carrera en globo o 20 questions.',u:'https://pedromurias.github.io/Ludoteca-de-Pedro/speakup/',a:'#2f7bf5',b:'#ffb020',i:'mic',s:'Online'},
-{id:'bio-lab',n:'Bio·Lab 1r ESO',cat:'cole',t:'Laboratorios 3D · Biologia i Geologia',d:'Salas realistas para explorar la célula, los seres vivos y el planeta: escáner, montajes y documentales guiados.',u:'https://pedromurias.github.io/bio-lab-1eso/',a:'#7bd448',b:'#0f7a5c',i:'cell',s:'Online'}
+{id:'explora',n:'Explora Primària',cat:'cole',curso:'1r Primària – 2n ESO',mat:'Català · Castellano · English · Mates',dur:'10–15 min',acc:'🔐 Correo del colegio',t:'Práctica gamificada · 1º Primària a 2º ESO',d:'Mapas por unidad del libro con estaciones de Català, Castellano, English y Mates. Cuentas de clase, progreso y dificultad adaptativa.',u:'https://explora-primaria.netlify.app/',a:'#ff8a3d',b:'#e8456b',i:'compass',s:'Online'},
+{id:'gran-repte',n:'El Gran Repte',cat:'cole',curso:'6è Primària – 2n ESO',mat:'Concurso de preguntas · repaso general',dur:'5–10 min',acc:'🎈 Invitado o cuenta del colegio',t:'Concurso de preguntas',d:'Ràfega, Rosco, duelos y minijuegos con clasificación de clase. Entra con tu cuenta de Explora o juega como invitado.',u:'https://pedromurias.github.io/gran-repte-6/',a:'#37b5ff',b:'#5b4be8',i:'trophy',s:'Online'},
+{id:'biblioteca',n:'Biblioteca Màgica',cat:'cole',curso:'1r – 6è Primària',mat:'Lectura',dur:'10–20 min',acc:'🔐 Correo del colegio',t:'Libros por capítulos · 1º a 6º',d:'Historias inventadas que se leen deslizando páginas, con preguntas en cada capítulo, diccionario y minijuegos de lectura.',u:'https://biblioteca-magica.pmurias6.workers.dev/',a:'#c98a3b',b:'#7a3e2a',i:'book',s:'Online'},
+{id:'medi-lab',n:'Medi·Lab 3D',cat:'cole',curso:'6è Primària',mat:'Medi · ciencias en 3D',dur:'10–15 min',acc:'🎈 Sin correo · invitado',t:'Laboratorios 3D · Medi 6º',d:'Un laboratorio científico en 3D con una puerta para cada tema del libro: el cuerpo humano, el universo, la historia y más.',u:'https://pedromurias.github.io/medi-lab-3d/',a:'#18c6a3',b:'#13608c',i:'atom',s:'Online'},
+{id:'speakup',n:'SpeakUp!',cat:'cole',curso:'Primària – 6è',mat:'English · speaking con micrófono',dur:'5–10 min',acc:'🎈 Invitado o Google del colegio',t:'Speaking en inglés · 1º a 6º',d:'Habla en inglés con Arthur, Emma, Ben y Lily: videollamadas, misiones por el mundo (6º, A2), álbum de pegatinas y juegos de voz como la carrera en globo o 20 questions.',u:'https://pedromurias.github.io/Ludoteca-de-Pedro/speakup/',a:'#2f7bf5',b:'#ffb020',i:'mic',s:'Online'},
+{id:'bio-lab',n:'Bio·Lab 1r ESO',cat:'cole',curso:'1r ESO',mat:'Biologia i Geologia · laboratorio 3D',dur:'10–15 min',acc:'🎈 Sin correo · invitado',t:'Laboratorios 3D · Biologia i Geologia',d:'Salas realistas para explorar la célula, los seres vivos y el planeta: escáner, montajes y documentales guiados.',u:'https://pedromurias.github.io/bio-lab-1eso/',a:'#7bd448',b:'#0f7a5c',i:'cell',s:'Online'}
 ];
+const meta=g=>`🎓 ${g.curso} · 📚 ${g.mat} · ⏱ ${g.dur} · ${g.acc}`;
 const $=id=>document.getElementById(id);
 const col=g=>I[g.i].replaceAll('#fff',g.a).replaceAll('var(--d)','color-mix(in srgb,'+g.a+' 55%,#000)');
 const disc=g=>'<span class="disc">'+I[g.i]+'</span>';
@@ -134,17 +142,20 @@ const scene=g=>`<svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice">
 function show(i,scroll){
   cur=(i+G.length)%G.length;const g=G[cur],h=$('hero');
   h.style.setProperty('--a',g.a);h.style.setProperty('--b',g.b);
-  $('scene').innerHTML=scene(g);$('coin').innerHTML=disc(g);$('hname').textContent=g.n;
+  $('scene').innerHTML=scene(g);$('coin').innerHTML=disc(g);$('hname').textContent=g.n;$('hmeta').textContent=meta(g);
   const p=$('play');
-  if(g.u){p.href=g.u;p.className='play';p.textContent='Jugar';p.removeAttribute('aria-disabled')}
+  if(g.u){p.href=g.u;p.className='play';p.textContent='▶ Jugar a '+g.n;p.removeAttribute('aria-disabled')}
   else{p.removeAttribute('href');p.className='play off';p.textContent='Próximamente';p.setAttribute('aria-disabled','true')}
   document.querySelectorAll('.t').forEach((t,k)=>t.classList.toggle('on',k===cur));
   document.title=g.n+' · Ludoteca';
   try{history.replaceState(null,'','#'+g.id)}catch(e){}
   if(scroll&&h.getBoundingClientRect().top<0)h.scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('grid').innerHTML=G.map((g,k)=>`<li><button class="t" data-k="${k}" style="--a:${g.a}" aria-label="${g.n}${g.u?'':' (en desarrollo)'}">${disc(g)}<b>${g.n}</b>${g.u?'':'<span class="pill">En desarrollo</span>'}</button></li>`).join('');
-$('grid').addEventListener('click',e=>{const t=e.target.closest('.t');if(t)show(+t.dataset.k,true)});
+$('grid').innerHTML=G.map((g,k)=>`<li><a class="t" data-k="${k}" style="--a:${g.a}" ${g.u?`href="${g.u}" target="_blank" rel="noopener"`:'aria-disabled="true"'} aria-label="Jugar a ${g.n}. ${meta(g)}${g.u?'':' (en desarrollo)'}">${disc(g)}<b>${g.n}</b><span class="meta"><span>🎓 ${g.curso}</span><span>📚 ${g.mat}</span><span>⏱ ${g.dur}</span><span class="acc">${g.acc}</span></span>${g.u?'':'<span class="pill">En desarrollo</span>'}</a></li>`).join('');
+/* One tap/click (or Enter) on a card opens the game directly; hovering or tabbing to a card
+   only previews it in the big hero above, without blocking the link. */
+for(const t of document.querySelectorAll('.t')){const k=+t.dataset.k;
+ t.addEventListener('mouseenter',()=>show(k));t.addEventListener('focus',()=>show(k))}
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
 document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
 $('motes').innerHTML=Array.from({length:28},()=>`<i style="left:${Math.random()*100}%;top:${20+Math.random()*80}%;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*12}s"></i>`).join('');
