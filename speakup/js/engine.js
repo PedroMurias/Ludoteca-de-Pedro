@@ -133,7 +133,7 @@ function listenPick(st,i,el){if(micState=='speaking')return;enableShowText();con
  else{el.classList.add('no');T.lt++;
   if(T.lt==1){T.help+=COST.listen1;botSay("Not quite. Listen again!").then(()=>botSay(st.b,st.who||T.bud,{hide:1}))}
   else{T.help+=COST.listen2-COST.listen1;botSay(`The answer is: ${st.opts[st.a]}.`).then(nextStep)}}}
-function userSaid(alts,how){if(!T)return;window.__kidAt=Date.now();if(T.first){setMic('ready');firstSaid(alts,how);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
+function userSaid(alts,how){if(!T)return;if(how=='type')clearShadow();window.__kidAt=Date.now();if(T.first){setMic('ready');firstSaid(alts,how);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
  /* "Choose and say" must really be said: typing is only accepted when there is no usable microphone. */
  if(how=='type'&&voiceReady()&&T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='choose'&&!T.game){toast('🎙️ Tap the microphone and say it out loud!');setMic('ready');return}
  const shown=alts[0];const d=add('you','<span></span>'+USR);if(d)d.querySelector('span').textContent=shown;S.turns++;chips([]);
@@ -180,8 +180,8 @@ function gameSaid(ns,how){const g=T.game;
    add('game cline',`<span>✏️</span><b>Writing practice!</b><b class="cl">${cl.html}</b>`);
    if(n>=2||g.tries>=1){chips([]);markStepHow(how);T.help+=COST.model;botSay(voiceReady()?'Good writing! ✏️ Next time, say it out loud to win speaking stars.':'Good writing! ✏️').then(nextStep)}
    else{g.tries++;botSay('Almost! Look at the orange words and try again.')}return}
-  add('game cline',`<span class="gstars">${starsRow(Math.max(n,1))}</span><b class="cl">${cl.html}</b>`);
-  if(n>=2||g.tries>=1){chips([]);markStepHow(how);if(n>=2)burst();else T.help+=COST.game;botSay(n>=2?pick(PRAISE):`Good try! Listen: ${g.line}`).then(nextStep)}
+  const card=add('game cline',`<span class="gstars">${starsRow(Math.max(n,1))}</span><b class="cl">${cl.html}</b>`);
+  if(n>=2||g.tries>=1){chips([]);markStepHow(how);if(n>=2)burst();else T.help+=COST.game;botSay(n>=2?pick(PRAISE):`Good try! Listen: ${g.line}`).then(()=>{if(T&&!shadowOffer(g.line,T.bud,card,nextStep))nextStep()})}
   else{g.tries++;botSay(`Almost! Look at the orange words. Listen again: ${g.line}`)}return}
  if(g.type=='say'){const w=g.target;const hit=ns.some(t=>t.includes(' '+w+' ')||t.includes(' '+plural(w)+' '));
   if(hit){markStepHow(how);g.good+=g.tries?0:1;g.round++;lightCard(w);burst();botSay(`Yes! It's ${aOrAn(vlabel(w))}!`).then(gameRound)}

@@ -190,3 +190,15 @@ body[data-mic=listening] .who::before{content:"👂";animation:dots 1.2s steps(1
 .worldpick button b{font-family:"Baloo 2",Nunito,sans-serif;font-size:24px;line-height:1.1}
 .worldpick button small{font-weight:800;color:var(--soft)}
 .worldpick button:hover{border-color:#9cc4ff;transform:translateY(-2px)}
+
+/* ===== Shadowing: listen to your own voice next to the model ===== */
+.shadowbar{margin-top:12px;padding:14px;border-radius:18px;background:#eef6ff;border:2.5px solid #c9dcff;display:flex;flex-direction:column;gap:10px}
+.shadowbar>b{font-family:"Baloo 2",Nunito,sans-serif;font-size:21px;color:#13254a}
+.shadowrow{display:flex;flex-wrap:wrap;gap:10px}
+.shadowbtn{min-height:56px;padding:10px 20px;border-radius:99px;border:2.5px solid #9cc4ff;background:#fff;color:#1d55d6;font:inherit;font-weight:900;font-size:19px;cursor:pointer;box-shadow:0 4px 0 #c9dcff}
+.shadowbtn:hover:not(:disabled){border-color:#2b6ff2}
+.shadowbtn:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.shadowbtn:disabled{opacity:.55;cursor:wait}
+.shadowbtn:focus-visible{outline:4px solid #ffc21a;outline-offset:2px}
+.shadowbtn.shadownext{margin-left:auto;background:#2b6ff2;border-color:#2b6ff2;color:#fff;box-shadow:0 4px 0 #1d55d6}
+.shadownote{font-weight:800;color:var(--soft);font-size:14px;line-height:1.35}
