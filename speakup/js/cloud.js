@@ -19,7 +19,7 @@ async function schoolSignIn(em,pw){em=String(em||'').trim().toLowerCase();pw=Str
  if(!em.endsWith('@'+SCHOOL))return 'Use your school email (@'+SCHOOL+').';if(!pw)return 'Write your password.';
  try{await fbLoad()}catch(e){return 'No internet. Connect and try again.'}
  const BAD='Wrong email or password. Check your school diary.';
- const msg=c=>/too-many-requests/.test(c)?'Too many tries. Wait a little and try again.':/network/.test(c)?'No internet.':/referer|api-key|unauthorized-domain/.test(c)?'This website is not allowed yet. Tell your teacher.':'Sorry, you can\'t log in. ('+c+')';
+ const msg=c=>/too-many-requests/.test(c)?'Too many tries. Wait a little and try again.':/network/.test(c)?'No internet. Connect and try again.':/invalid-email/.test(c)?'Oops! Check your school email and try again. 🙏':'Oops! Something went wrong. Ask your teacher for help. 🙏';
  try{await fauth.signInWithEmailAndPassword(em,pw);return ''}
  catch(e){const c=e&&e.code||e.message||'';if(!/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return msg(c)}
  // First time ever (never entered Explora either): create the account and prove the password, exactly like Explora does.
@@ -98,15 +98,18 @@ const loginForm=()=>`<form class="lform" onsubmit="return false">
  <div class="lor"><span>or</span></div>
  <button type="button" class="lguest">🎈 Play as a guest</button></form>`;
 /* Google account (popup; if the browser blocks it, a full-page redirect that is finished in cloudRedirect) */
-async function googleSignIn(){try{await fbLoad()}catch(e){return 'No internet. Connect and try again.'}
+async function googleSignIn(forTeacher){try{await fbLoad()}catch(e){return 'No internet. Connect and try again.'}
  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
  try{await fauth.signInWithPopup(p);return ''}catch(e){const c=e&&e.code||e.message||'';
   if(/popup-closed|cancelled-popup/.test(c))return 'skip';
-  if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)){try{sessionStorage.setItem('su_redir','1');await fauth.signInWithRedirect(p);return 'skip'}catch(e2){sessionStorage.removeItem('su_redir');return 'Sorry, you can\'t log in. ('+(e2.code||e2.message)+')'}}
-  return /network/.test(c)?'No internet.':/unauthorized-domain/.test(c)?'This website is not allowed yet. Tell your teacher.':/operation-not-allowed/.test(c)?'Google login is not available. Use your email and password.':'Sorry, you can\'t log in. ('+c+')'}}
+  if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)){const k=forTeacher?'su_tredir':'su_redir';try{sessionStorage.setItem(k,'1');await fauth.signInWithRedirect(p);return 'skip'}catch(e2){sessionStorage.removeItem(k);return 'Oops! Something went wrong. Ask your teacher for help. 🙏'}}
+  return /network/.test(c)?'No internet. Connect and try again.':/invalid-email/.test(c)?'Oops! That email does not look right. Ask your teacher for help. 🙏':'Oops! Something went wrong. Ask your teacher for help. 🙏'}}
 async function afterLogin(done){if(done)done();document.body.classList.remove('gate');await cloudEnter();if(!S)return;const fresh=!S.xp&&!S.turns;toast('Hi, '+S.name+'! Your progress is saved in your account.');
- if(fresh)pickAvatar(S.name,av=>{S.av=av;save();hdr();firstHello()});else{location.hash='home';route()}}
-async function cloudRedirect(){let f=null;try{f=sessionStorage.getItem('su_redir');sessionStorage.removeItem('su_redir')}catch(e){}if(!f)return;try{await fbLoad()}catch(e){return}try{const r=await fauth.getRedirectResult();if(r&&r.user)await afterLogin(()=>{document.querySelector('.modal')&&document.querySelector('.modal').remove()})}catch(e){}}
+ if(fresh)pickAvatar(S.name,av=>{S.av=av;save();hdr();chooseWorld(firstHello)});else{location.hash='home';route()}}
+async function cloudRedirect(){let f=null,tf=null;try{f=sessionStorage.getItem('su_redir');sessionStorage.removeItem('su_redir');tf=sessionStorage.getItem('su_tredir');sessionStorage.removeItem('su_tredir')}catch(e){}if(!f&&!tf)return;try{await fbLoad()}catch(e){return}
+ try{const r=await fauth.getRedirectResult();if(!(r&&r.user))return;
+  if(tf){const v=await verifyTeacher({noPopup:true});if(v.ok){teacherOk=true;location.hash='teacher';route()}else{location.hash='teacher';route();toast(v.msg)}return}
+  await afterLogin(()=>{document.querySelector('.modal')&&document.querySelector('.modal').remove()})}catch(e){}}
 function bindLogin(root,pre,done){const er=root.querySelector('.lerr');
  const gb=root.querySelector('.lgoog');gb.onclick=async()=>{er.textContent='';gb.disabled=true;const r=await googleSignIn();gb.disabled=false;if(r==='skip')return;if(r){er.textContent=r;return}await afterLogin(done)};
  root.querySelector('.lguest').onclick=()=>{if(done)done();askName()}}
@@ -120,3 +123,25 @@ async function openSchoolPlayer(id){const p=DB.profiles[id];try{await fbLoad()}c
  if(fauth)await new Promise(r=>{const un=fauth.onAuthStateChanged(()=>{un();r()})});
  if(fauth&&fauth.currentUser&&fauth.currentUser.uid===p.uid)return go();
  askLogin(p.email)}
+
+/* ---------- Teacher check (same rule as the teachers' panel) ----------
+   A teacher is an admin account or an email with a teachers/{email} document in Firestore.
+   This only gates setting/resetting the local PIN and opening the local teacher area;
+   it does not change any Firebase rule or production setting. */
+const TEACHER_ADMINS=['pmurias6@gmail.com','pedro.murias@balmesonline.com'];
+async function isTeacherEmail(em){if(!em)return false;if(TEACHER_ADMINS.includes(em))return true;
+ try{const d=await fdb.collection('teachers').doc(em).get();return d.exists}catch(e){return false}}
+const authEmail=u=>String(u&&(u.email||(u.providerData||[]).map(x=>x&&x.email).find(Boolean))||'').toLowerCase();
+async function verifyTeacher(opts){opts=opts||{};
+ try{await fbLoad()}catch(e){return{ok:false,msg:'No internet. Connect and try again.'}}
+ let u=fauth.currentUser;
+ if(u&&await isTeacherEmail(authEmail(u)))return{ok:true,email:authEmail(u)};
+ if(opts.noPopup)return{ok:false,msg:'This Google account is not a teacher account. Ask your teacher for help. 🙏'};
+ const r=await googleSignIn(true);
+ if(r==='skip')return{ok:false,msg:''};
+ if(r)return{ok:false,msg:r};
+ u=fauth.currentUser;
+ if(u&&await isTeacherEmail(authEmail(u)))return{ok:true,email:authEmail(u)};
+ /* Not a teacher: do not leave that account signed in, unless it is the current player's own. */
+ if(u&&!(S&&S.uid===u.uid)){try{await fauth.signOut()}catch(e){}}
+ return{ok:false,msg:'This Google account is not a teacher account. Ask your teacher for help. 🙏'}}

@@ -63,7 +63,7 @@ function levelOf(xp){let lv=1,need=50,base=0,step=50;while(xp>=base+need){base+=
 const LVNAMES=['Explorer','Traveller','Adventurer','Navigator','Captain','Pathfinder','Globetrotter','Legend'];
 const lvName=lv=>LVNAMES[Math.min(LVNAMES.length-1,lv-1)];
 const BADGES=[
- ['first','First words','Say your first sentence',()=>S.turns>=1],
+ ['first','First words','Say your first sentence out loud',()=>(S.vturns||0)>=1],
  ['mission','First mission','Complete a mission',()=>Object.keys(S.done).length>=1],
  ['perfect','Perfect stop','Get 3 stars in a mission',()=>Object.values(S.done).some(n=>n>=3)],
  ['ten','Chatterbox','Talk for 10 minutes',()=>S.sec>=600],
@@ -147,25 +147,87 @@ if(window.claude&&window.claude.use){window.claude.use('dictation').then(d=>{if(
  d.onPartial(({text})=>interim(dictBuf+' '+text));d.onFinal(({text})=>{dictBuf+=' '+text;interim(dictBuf)});
  d.onState(({state})=>{if(state=='idle'&&micState=='listening')heard([dictBuf.trim()])});updMicHint()}).catch(()=>{})}
 function canMic(){return !!dict||(!!SR&&!srBroken)}
+/* The microphone exists but could not be used (blocked, missing, offline, or we never hear the child):
+   only then may "say it" steps be answered by typing instead of by voice. */
+let micFailed=false;
+const voiceReady=()=>canMic()&&!micFailed;
+
+/* ---------- Shadowing: hear your own voice next to the model ----------
+   While the child speaks we also record locally with MediaRecorder, purely so they can
+   play their own voice back and compare it with the model. Privacy: that recording lives
+   only in memory (an object URL), is never uploaded and never stored in
+   localStorage/IndexedDB, and is released when the child moves on. (The browser's own
+   speech recognition is a separate service and may process audio outside the device;
+   this comparison recording does not.) If MediaRecorder/getUserMedia is unavailable or
+   denied, nothing changes: recognition and typing keep working exactly as before. */
+let shRec=null,shStream=null,shChunks=[],shUrl=null,shBar=null,shAudio=null;
+const shadowOK=()=>!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+function clearShadow(){if(shAudio){try{shAudio.pause()}catch(e){}shAudio=null}
+ if(shUrl){try{URL.revokeObjectURL(shUrl)}catch(e){}shUrl=null}
+ if(shBar){shBar.remove();shBar=null}}
+function shadowStart(){clearShadow();if(!shadowOK())return;
+ try{navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
+  if(micState!='listening'){st.getTracks().forEach(t=>t.stop());return}
+  shStream=st;shChunks=[];
+  try{shRec=new MediaRecorder(st)}catch(e){shRec=null;shStream=null;st.getTracks().forEach(t=>t.stop());return}
+  shRec.ondataavailable=e=>{if(e.data&&e.data.size)shChunks.push(e.data)};
+  try{shRec.start()}catch(e){shRec=null;shStream=null;st.getTracks().forEach(t=>t.stop())}
+ }).catch(()=>{shRec=null;shStream=null})}catch(e){}}
+function shadowStop(){return new Promise(res=>{
+ if(!shRec||shRec.state=='inactive'){if(shStream){shStream.getTracks().forEach(t=>t.stop());shStream=null}shRec=null;return res()}
+ const rec=shRec,mime=rec.mimeType||'audio/webm';let fin=false;
+ const finish=()=>{if(fin)return;fin=true;
+  try{if(shChunks.length){const blob=new Blob(shChunks,{type:mime});if(blob.size>0)shUrl=URL.createObjectURL(blob)}}catch(e){}
+  shChunks=[];if(shStream){shStream.getTracks().forEach(t=>t.stop());shStream=null}if(shRec===rec)shRec=null;res()};
+ rec.onstop=finish;try{rec.stop()}catch(e){finish()}setTimeout(finish,900)})}
+function shadowDiscard(){shadowStop().then(clearShadow)}
+addEventListener('hashchange',shadowDiscard);
+function shadowPlayMine(){return new Promise(res=>{if(!shUrl)return res();voiceStop();
+ try{shAudio=new Audio(shUrl);let done=false;const fin=()=>{if(!done){done=true;res()}};
+  shAudio.onended=shAudio.onerror=fin;shAudio.play().catch(fin);setTimeout(fin,20000)}catch(e){res()}})}
+/* Shows Model / My voice / Both / Next after a spoken attempt. Returns true when the bar
+   is shown (advancing is then deferred to the Next button); false when there is no
+   recording, so the caller advances exactly as before. Listening to yourself is practice
+   only: it earns no extra stars. */
+function shadowOffer(model,who,host,onNext){if(!host){clearShadow();return false}if(!shUrl)return false;clearShadowBarOnly();
+ const bar=document.createElement('div');bar.className='shadowbar';bar.setAttribute('role','group');
+ bar.setAttribute('aria-label','Listen and compare your voice with the model');
+ const title=document.createElement('b');title.textContent='🎧 Listen and compare!';bar.appendChild(title);
+ const row=document.createElement('div');row.className='shadowrow';bar.appendChild(row);
+ const mk=(label,aria,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='shadowbtn '+(cls||'');
+  b.textContent=label;b.setAttribute('aria-label',aria);b.onclick=fn;row.appendChild(b);return b};
+ const busy=on=>{for(const b of row.children)b.disabled=on};
+ mk('🔊 Model','Listen to the model sentence',async()=>{busy(true);if(shAudio)try{shAudio.pause()}catch(e){}await speak(model,who);busy(false)});
+ mk('🎙️ My voice','Listen to your own voice',async()=>{busy(true);await shadowPlayMine();busy(false)});
+ mk('▶ Both','Listen to the model, then your voice',async()=>{busy(true);await speak(model,who);await shadowPlayMine();busy(false)});
+ const next=mk('Next ▶','Next exercise',()=>{clearShadow();onNext()},'shadownext');
+ const note=document.createElement('small');note.className='shadownote';
+ note.textContent='Your recording stays on this device, just for comparing. It is not saved or sent anywhere.';
+ bar.appendChild(note);host.appendChild(bar);shBar=bar;
+ const log=document.getElementById('log');if(log)log.scrollTop=log.scrollHeight;
+ try{next.focus()}catch(e){}
+ return true}
+function clearShadowBarOnly(){if(shBar){shBar.remove();shBar=null}}
 function startListen(){if(micState=='speaking'){voiceStop();setMic('ready')}
  if(micState=='listening'){stopListen();return}
  if(micState!='ready')return;
- if(dict){dictBuf='';setMic('listening');listenStart=Date.now();dict.start().catch(e=>{setMic('ready');if(e&&/not_granted/.test(e.message||e))dict=null;noMic()});return}
+ if(dict){dictBuf='';setMic('listening');listenStart=Date.now();shadowStart();dict.start().catch(e=>{setMic('ready');if(e&&/not_granted/.test(e.message||e))dict=null;noMic()});return}
  if(!SR||srBroken){noMic();return}
  if(!navigator.onLine){toast('No internet: type your answer instead.');noMic(true);return}
  try{rec=new SR();rec.lang='en-GB';rec.interimResults=true;rec.maxAlternatives=4;rec.continuous=false;let alts=[],last='',err='';
   rec.onresult=e=>{clearTimeout(silenceT);for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)alts=[...r].map(a=>a.transcript);else{last=r[0].transcript;interim(last)}}};
   rec.onerror=e=>{err=e.error;if(err=='not-allowed'||err=='service-not-allowed'){srBroken=true;micHelp('perm')}else if(err=='audio-capture')micHelp('nomic');else if(err=='network')micHelp('net')};
   rec.onend=()=>{clearTimeout(silenceT);if(micState=='listening'){if(!alts.length&&last)alts=[last];heard(alts)}};
-  rec.start();listenStart=Date.now();setMic('listening');
+  rec.start();listenStart=Date.now();setMic('listening');shadowStart();
   silenceT=setTimeout(()=>{if(micState=='listening'){try{rec.stop()}catch(e){}}},8000)}catch(e){srBroken=true;noMic()}}
-function micHelp(kind){document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
+function micHelp(kind){micFailed=true;document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
 function stopListen(){if(dict&&micState=='listening'){dict.stop().catch(()=>{})}else if(rec){try{rec.stop()}catch(e){}}}
-function heard(alts){(()=>{const d=Math.min(30,Math.round((Date.now()-listenStart)/1000));S.sec+=d;S.secd=S.secd||{};S.secd[today()]=(S.secd[today()]||0)+d})();const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
- if(!a.length){setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2)document.body.classList.remove('hasmic');botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
+function heard(alts){shadowStop().then(()=>heard2(alts))}
+function heard2(alts){(()=>{const d=Math.min(30,Math.round((Date.now()-listenStart)/1000));S.sec+=d;S.secd=S.secd||{};S.secd[today()]=(S.secd[today()]||0)+d})();const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
+ if(!a.length){clearShadow();setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2){micFailed=true;document.body.classList.remove('hasmic')}botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
  window._miss=0;
  setMic('processing');const w=document.getElementById('whoAv');if(w&&T)w.innerHTML=full(T.bud,'think');setTimeout(()=>userSaid(a,'voice'),500)}
-function noMic(quiet){document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
+function noMic(quiet){micFailed=true;document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
 
 /* ---------- Small UI helpers ---------- */
 function toast(t){const d=document.createElement('div');d.className='card toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}

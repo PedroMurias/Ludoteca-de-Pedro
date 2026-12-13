@@ -66,12 +66,12 @@ function renderDetail(m,w){const ms=w.missions,mi=ms.indexOf(m),open=unlocked(mi
  if(open){document.getElementById('go').onclick=()=>{if(TEACH[m.id]&&!(S.taught||{})[m.id]&&!S.done[m.id])startTeach(m);else startMission(m)};const l=document.getElementById('learn');if(l)l.onclick=()=>startTeach(m)}}
 
 /* ---------- Win ---------- */
-function renderWin(m,n,xp,said,nb,stk=[]){const f=findMission(m.id),ms=f.w.missions,i=ms.indexOf(m),nxt=ms[i+1];const L=levelOf(S.xp);
+function renderWin(m,n,xp,said,nb,stk=[],share=1){const f=findMission(m.id),ms=f.w.missions,i=ms.indexOf(m),nxt=ms[i+1];const L=levelOf(S.xp);
  app.innerHTML=`<section class="frame win"><svg class="conf" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:46},(_,i)=>`<rect x="${(i*53)%400}" y="${(i*37)%200}" width="5" height="11" rx="2.5" fill="${['#ff6b5b','#2b6ff2','#2fc38b','#ffc21a','#8b6cf0'][i%5]}" transform="rotate(${i*29} ${(i*53)%400} ${(i*37)%200})" opacity=".75"/>`).join('')}</svg>
  <div class="hero2">${full(m.bud,'win')}</div>
  <div class="col"><div class="bigstars">${starsRow(n)}</div>
  <h1>AMAZING JOB, ${esc((S.name||'friend').toUpperCase())}!</h1><p class="sub">You completed “${esc(m.title)}”! +${xp} XP · Level ${L.lv}${nxt?` · Next stop unlocked: ${esc(nxt.place||nxt.title)}`:' · You finished the whole world!'}</p>
- ${n<3?`<p class="note" style="margin:0">${n==2?'Tip: use less help and do the final challenge on your own to get 3 stars!':'Play again to win more stars!'}</p>`:''}
+ ${n<3?`<p class="note" style="margin:0">${share<.5?'✏️ Writing practice is great, but SpeakUp! stars are for speaking: use the microphone to win 2 or 3 stars! 🎙️':share<1?'🎙️ Say every answer out loud to win the 3rd star!':n==2?'Tip: use less help and do the final challenge on your own to get 3 stars!':'Play again to win more stars!'}</p>`:''}
  ${stk.length?`<div class="card newx"><h3>New stickers for your album! (${albumCount()} / ${ALLW.length})</h3><div class="cards small">${stk.map(w=>vcard(w)).join('')}</div><a class="seeall" href="#album">Open my album →</a></div>`:said.length?`<div class="card newx"><h3>Words you said:</h3><div class="cards small">${said.map(w=>vcard(w)).join('')}</div></div>`:''}
  <div class="card newx"><h3>New expressions:</h3><div class="words">${ic('bubble')}${m.learn.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>
  ${nb.length?`<div class="card newx"><h3>New achievement!</h3><div class="words">${nb.map(b=>`<span class="bdgn"><img src="img/ic_medal.webp" alt="">${b[1]}</span>`).join('')}</div></div>`:''}
@@ -89,7 +89,7 @@ function renderMe(){const L=levelOf(S.xp),done=Object.keys(S.done).length,tot=WO
  <a class="albumlink" href="#album"><span>📒</span><div><b>My sticker album</b><small>${albumCount()} / ${ALLW.length} stickers · ${ALBUM.filter(p=>p.w.every(w=>(S.stickers||{})[w])).length} golden pages</small></div><em>Open ${ARROW}</em></a>
  <section class="trophies"><h2>🏆 My trophies <small>${S.badges.length} / ${BADGES.length}</small></h2><div class="tgrid2">${BADGES.map(b=>{const[i,c]=BI[b[0]]||['🏅','#2b6ff2'];const got=S.badges.includes(b[0]);return `<div class="tro ${got?'got':''}" style="--c:${c}"><span>${got?i:'🔒'}</span><b>${b[1]}</b><small>${b[2]}</small></div>`}).join('')}</div></section>
  <section class="phrases"><h2>📖 My phrase book</h2>${S.words.length?`<div class="words" style="justify-content:flex-start">${S.words.map(w=>`<button data-w="${esc(w)}">${ic('speaker')}${esc(w)}</button>`).join('')}</div>`:'<p style="font-weight:800;color:var(--soft)">Finish a mission to collect your first expressions!</p>'}</section>
- <div class="mebtns"><button class="btn g" id="sw">👥 Switch player</button>${S.uid?`<button class="btn g" id="out">🚪 Log out</button>`:`<button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="login">☁️ Log in with Google</button>`}<button class="btn g" id="tch">👩‍🏫 Teacher</button></div></div>`;
+ <div class="mebtns"><a class="btn g" href="../">🏁 Finish · Ludoteca</a><button class="btn g" id="sw">👥 Switch player</button>${S.uid?`<button class="btn g" id="out">🚪 Log out</button>`:`<button class="btn g" id="code">💾 Save my progress</button><button class="btn g" id="login">☁️ Log in with Google</button>`}<button class="btn g" id="tch">👩‍🏫 Teacher</button></div></div>`;
  for(const b of app.querySelectorAll('[data-w]'))b.onclick=()=>speak(b.dataset.w.replace(/…/g,' '),'arthur');
  document.getElementById('sw').onclick=()=>{location.hash='players'};
  document.getElementById('av').onclick=()=>pickAvatar(S.name,av=>{S.av=av;save();hdr();renderMe()});
@@ -109,12 +109,19 @@ function renderPlayers(){const ps=Object.entries(DB.profiles);document.body.clas
   <h1 class="glogo" aria-label="SpeakUp!">${L.map(([c,col])=>`<span style="color:${col}">${c}</span>`).join('')}</h1>
   <div class="gleft"><img class="gill" src="img/login_kids.webp" alt="Arthur, Emma, Ben and Lily say hello"><h2>Welcome to SpeakUp!</h2><p>Talk, play and travel in English!</p></div>
   <div class="gbox">${ps.length?`<div class="gwho"><b>Continue as</b><div>${ps.map(([id,p])=>`<button data-p="${id}">${pav(p,'pav sm')}<span>${esc(p.name)}</span><i>${STARI}${p.stars}</i></button>`).join('')}</div><em>or</em></div>`:''}
-   <img class="gbag" src="img/login_bag.webp" alt=""><h2>Log in to save your progress</h2>${loginForm()}<small class="lnote">With Google your progress is saved in the cloud. Guests play on this device only.</small></div>
+   <img class="gbag" src="img/login_bag.webp" alt=""><h2>Log in to save your progress</h2>${loginForm()}<small class="lnote">With Google your progress is saved in the cloud. Guests play on this device only.</small><a class="seeall" href="../">← Ludoteca</a></div>
  </section>`;
  for(const b of app.querySelectorAll('[data-p]'))b.onclick=()=>{const id=b.dataset.p;if(DB.profiles[id].uid)return openSchoolPlayer(id);useProfile(id);hdr();location.hash='home';route()};
  bindLogin(app.querySelector('.gbox'))}
 function pickAvatar(name,done){modal(`<h2>Choose your avatar</h2><div class="avgrid">${Array.from({length:NAV},(_,i)=>`<button data-a="${i}"><img src="img/av_${i}.webp" alt="Avatar ${i+1}"></button>`).join('')}</div>`,(m,close)=>{for(const b of m.querySelectorAll('[data-a]'))b.onclick=()=>{close();done(+b.dataset.a)}})}
-function askName(){modal(`${full('arthur','idle')}<h2>Hi! I'm Arthur.</h2><p style="margin:0;font-weight:800">What's your first name?</p><form id="nf" style="display:grid;gap:12px;width:100%"><input id="nin" maxlength="20" aria-label="Your first name" autocomplete="off"><button class="btn">Next ${ARROW}</button></form><p class="note" style="margin:0">Only your first name. It stays on this device.</p>`,(m,close)=>{const i=m.querySelector('#nin');i.focus();m.querySelector('#nf').onsubmit=e=>{e.preventDefault();const v=i.value.trim().slice(0,20);if(!v)return;close();pickAvatar(v,av=>{newProfile(cap(v),av);hdr();firstHello()})}})}
+function askName(){modal(`${full('arthur','idle')}<h2>Hi! I'm Arthur.</h2><p style="margin:0;font-weight:800">What's your first name?</p><form id="nf" style="display:grid;gap:12px;width:100%"><input id="nin" maxlength="20" aria-label="Your first name" autocomplete="off"><button class="btn">Next ${ARROW}</button></form><p class="note" style="margin:0">Only your first name. It stays on this device.</p>`,(m,close)=>{const i=m.querySelector('#nin');i.focus();m.querySelector('#nf').onsubmit=e=>{e.preventDefault();const v=i.value.trim().slice(0,20);if(!v)return;close();pickAvatar(v,av=>{newProfile(cap(v),av);hdr();chooseWorld(firstHello)})}})}
+/* A brand-new player chooses their course/world first, instead of landing in 6è A2 by default.
+   Skipped when the teacher has enabled only one world on this device. */
+function chooseWorld(done){const ws=worldsOn().slice().sort((a,b)=>(a.id=='w1'?0:1)-(b.id=='w1'?0:1));if(ws.length<2){done();return}
+ const ico={w1:'🏘️',w3:'🌍'};
+ modal(`<h2>Which class are you in? 🎓</h2><p style="margin:0;font-weight:800">Choose your adventure. You can change it later on the map.</p>
+  <div class="worldpick">${ws.map(w=>`<button data-w="${w.id}"><span>${ico[w.id]||'🗺️'}</span><b>${esc(w.name)}</b><small>${esc(w.sub)}</small></button>`).join('')}</div>`,
+  (m,close)=>{for(const b of m.querySelectorAll('[data-w]'))b.onclick=()=>{S.world=b.dataset.w;save();close();done()}})}
 function firstHello(){app.innerHTML=`<section class="frame page welcome"><div class="wl">${full('arthur','talk')}</div><div class="wr"><h1>Nice to meet you, ${esc(S.name)}!</h1>
  <div class="card micinfo"><b>🎙️ Your browser will ask to use the microphone. Tap <u>Allow</u>!</b><span>El navegador et demanarà permís per fer servir el micròfon. Toca <u>Permetre</u>.</span></div>
  <p class="lead">Tap the microphone and say: <b>Hello!</b></p>
@@ -122,20 +129,38 @@ function firstHello(){app.innerHTML=`<section class="frame page welcome"><div cl
  <form class="type" id="typeF"><input id="typeIn" autocomplete="off" placeholder="Or type: Hello" aria-label="Type"><button class="btn b">Send</button></form>
  <p class="note" id="hint1"></p></div></section>`;
  T={mission:null,bud:'arthur',first:1,last:'',spoke:0,turns:0};
- const ok=()=>{T=null;S.turns++;S.words.push('Hello!');reward(5,10);modal(`${full('arthur','win')}<h2>Fantastic, ${esc(S.name)}!</h2><p style="margin:0;font-weight:800">You said your first words. Let's open the map!</p><a class="btn" href="#map">Go to the map ${ARROW}</a>`,(m,close)=>{m.querySelector('a').onclick=close})};
- window.firstSaid=(alts)=>{if(alts.map(norm).some(t=>/\b(hello|hi|hey|helo|ello)\b/.test(t)))ok();else{document.getElementById('hint1').textContent='Try again: Hello!';speak('Try again! Say: Hello!','arthur')}};
+ const ok=how=>{T=null;S.turns++;if(how=='voice')S.vturns=(S.vturns||0)+1;S.words.push('Hello!');reward(5,10);modal(`${full('arthur','win')}<h2>Fantastic, ${esc(S.name)}!</h2><p style="margin:0;font-weight:800">${how=='voice'?'You said your first words! 🎙️':'Good writing! ✏️ Next time, try saying it out loud.'} Let's open the map!</p><a class="btn" href="#map">Go to the map ${ARROW}</a>`,(m,close)=>{m.querySelector('a').onclick=close})};
+ window.firstSaid=(alts,how)=>{if(alts.map(norm).some(t=>/\b(hello|hi|hey|helo|ello)\b/.test(t)))ok(how);else{document.getElementById('hint1').textContent='Try again: Hello!';speak('Try again! Say: Hello!','arthur')}};
  document.getElementById('mic').onclick=startListen;
- document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const v=document.getElementById('typeIn').value.trim();if(v)firstSaid([v])};
+ document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const v=document.getElementById('typeIn').value.trim();if(v)firstSaid([v],'type')};
  speak(`Nice to meet you, ${S.name}! Tap the microphone and say: Hello!`,'arthur')}
 
 /* ---------- Teacher mode ---------- */
 let teacherOk=false;
+/* The teacher area is a convenience lock on this device, not real security: anyone with the device
+   (or its browser storage) can see the local data. What must not happen is a pupil or guest setting
+   the PIN first on a shared tablet, so setting/resetting the PIN requires signing in with a Google
+   account that is a teacher in Explora (teachers/{email} in Firestore, as in the teachers' panel).
+   The PIN then gives quick access on that device; wrong PINs are rate-limited. */
 function renderTeacher(){const st=ST();
- if(!teacherOk){app.innerHTML=`<section class="frame page tpin"><h1>👩‍🏫 Teacher</h1><p class="lead">${st.pin?'Enter your PIN':'Choose a 4-digit PIN for the teacher area'}</p><form id="pf"><input id="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" aria-label="PIN"><button class="btn">${st.pin?'Enter':'Save PIN'}</button></form>${st.pin?'<button class="seeall" id="forgot">I forgot the PIN</button>':''}</section>`;
-  document.getElementById('pin').focus();
-  document.getElementById('pf').onsubmit=e=>{e.preventDefault();const v=document.getElementById('pin').value;if(!/^\d{4}$/.test(v)){toast('4 digits, please');return}
-   if(!st.pin){st.pin=v;save();teacherOk=true;renderTeacher()}else if(v==st.pin){teacherOk=true;renderTeacher()}else toast('Wrong PIN')};
-  const f=document.getElementById('forgot');if(f)f.onclick=()=>{const a=37,b=24;const r=prompt(`${a} × ${b} = ?`);if(r&&+r==a*b){st.pin='';save();renderTeacher()}};return}
+ if(!teacherOk){const locked=st.pinLockUntil&&Date.now()<st.pinLockUntil;
+  app.innerHTML=`<section class="frame page tpin"><h1>👩‍🏫 Teacher</h1>
+  ${st.pin?`<p class="lead">Enter your PIN</p><form id="pf"><input id="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" aria-label="PIN" ${locked?'disabled':''}><button class="btn" ${locked?'disabled':''}>Enter</button></form>
+   <p class="note" id="pinmsg">${locked?'Too many tries. Wait a minute and try again.':'Forgot the PIN? Sign in as a teacher with Google to reset it.'}</p>`
+  :`<p class="lead">For safety, the first PIN on this device can only be set by a teacher.</p><p class="note">Sign in with your teacher Google account (the same as Explora). Pupils and guests cannot set the PIN.</p>`}
+  <button class="btn b" id="tgoog">👩‍🏫 Sign in as teacher with Google</button>
+  <p class="note" id="tmsg"></p><a class="seeall" href="#${S?'home':'players'}">← Back</a></section>`;
+  const pinEl=document.getElementById('pin');if(pinEl&&!locked)pinEl.focus();
+  const pf=document.getElementById('pf');
+  if(pf)pf.onsubmit=e=>{e.preventDefault();const v=pinEl.value;if(!/^\d{4}$/.test(v)){toast('4 digits, please');return}
+   if(v==st.pin){st.pinFails=0;st.pinLockUntil=0;save();teacherOk=true;renderTeacher()}
+   else{st.pinFails=(st.pinFails||0)+1;if(st.pinFails>=5){st.pinFails=0;st.pinLockUntil=Date.now()+60000}save();renderTeacher();
+    const m=document.getElementById('pinmsg');if(m&&!(st.pinLockUntil&&Date.now()<st.pinLockUntil))m.textContent='Wrong PIN. Try again.'}};
+  document.getElementById('tgoog').onclick=async e=>{const btn=e.currentTarget,msg=document.getElementById('tmsg');
+   btn.disabled=true;msg.textContent='Checking your teacher account…';
+   const r=await verifyTeacher();btn.disabled=false;
+   if(r.ok){teacherOk=true;renderTeacher()}else msg.textContent=r.msg||''};
+  return}
  const ps=Object.entries(DB.profiles);
  app.innerHTML=`<div class="frame page teacher"><div class="hdr"><h1 style="margin-right:auto">👩‍🏫 Teacher area</h1><button class="btn g" id="out">Exit</button></div>
  <div class="tgrid">
@@ -145,6 +170,8 @@ function renderTeacher(){const st=ST();
   <label>Stop of the week: <select id="week"><option value="">—</option>${worldsOn().map(w=>w.missions.map(m=>`<option value="${m.id}" ${st.week==m.id?'selected':''}>${esc(w.name)} · ${esc(m.place||m.title)}</option>`).join('')).join('')}</select></label></div>
  <div class="card"><h2>Help</h2><label class="sw2"><input type="checkbox" id="cat" ${st.catalan?'checked':''}> Catalan help (mission goals)</label><label class="sw2"><input type="checkbox" id="slw" ${st.slow?'checked':''}> Slower voices for everyone</label>
   <p class="note">Microphone: ${canMic()?'✅ available in this browser':'❌ not available (use Chrome or Edge)'} · Voice: ${voice?esc(voice.name):'default'}</p></div>
+ <div class="card"><h2>Teacher PIN</h2><p class="note">${st.pin?'A PIN is set on this device for quick access.':'No PIN yet on this device. Set one for quick access; pupils and guests cannot set or reset it.'}</p>
+  <form id="pinform" style="display:flex;gap:10px;flex-wrap:wrap"><input id="newpin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" aria-label="New PIN" placeholder="4 digits" style="width:130px;min-height:48px;border-radius:14px;border:2px solid #dbe7fa;font:900 22px Nunito;text-align:center;letter-spacing:.3em"><button class="btn b">${st.pin?'Change PIN':'Set PIN'}</button></form></div>
  <div class="card wide"><h2>Players on this device (${ps.length})</h2>${ps.length?`<table class="pt"><tr><th></th><th>Name</th><th>Stars</th><th>Stops</th><th>Minutes</th><th>Answers</th><th>Last day</th><th></th></tr>${ps.map(([id,p])=>`<tr><td>${pav(p,'pav sm')}</td><td><b>${esc(p.name)}</b></td><td>${p.stars}</td><td>${Object.keys(p.done).length}</td><td>${Math.floor(p.sec/60)}</td><td>${p.turns}</td><td>${esc(p.days[p.days.length-1]||'—')}</td><td><button class="mini-b" data-del="${id}">Delete</button></td></tr>`).join('')}</table>`:'<p>No players yet.</p>'}
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn b" id="exp">⬇️ Export all (file)</button><label class="btn g">⬆️ Import file<input type="file" id="imp" accept=".json" hidden></label><button class="btn g" id="rep">🖨️ Report</button></div></div>
  </div></div>`;
@@ -153,6 +180,8 @@ function renderTeacher(){const st=ST();
  document.getElementById('week').onchange=e=>{st.week=e.target.value;save()};
  document.getElementById('cat').onchange=e=>{st.catalan=e.target.checked;save()};
  document.getElementById('slw').onchange=e=>{st.slow=e.target.checked;save()};
+ document.getElementById('pinform').onsubmit=e=>{e.preventDefault();const v=document.getElementById('newpin').value;
+  if(!/^\d{4}$/.test(v)){toast('4 digits, please');return}st.pin=v;st.pinFails=0;st.pinLockUntil=0;save();toast('PIN saved on this device');renderTeacher()};
  document.getElementById('out').onclick=()=>{teacherOk=false;location.hash=S?'home':'players'};
  for(const b of app.querySelectorAll('[data-del]'))b.onclick=()=>{const p=DB.profiles[b.dataset.del];if(confirm(`Delete ${p.name}? This cannot be undone.`)){delete DB.profiles[b.dataset.del];if(DB.current==b.dataset.del){DB.current=null;S=null}save();renderTeacher()}};
  document.getElementById('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({speakup:2,date:today(),profiles:DB.profiles},null,1)],{type:'application/json'}));a.download=`speakup-players-${today()}.json`;a.click()};
