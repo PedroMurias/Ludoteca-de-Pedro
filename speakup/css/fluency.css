@@ -1,0 +1,75 @@
+/* ===== SpeakUp! · 1-Minute Talk (fluency) — Bloque C =====
+   Target: speakup/css/fluency.css, linked from index.html AFTER v3.css
+   (or paste this whole file at the end of css/v3.css instead — every
+   selector is .fl-/.fluency-scoped, so nothing else in the game changes).
+   Same visual system as the game: --blue/--yellow/--mint/--coral/--lilac
+   and Baloo 2/Nunito from css/base.css, .frame/.card/.btn from v3.css,
+   the progress bar mirrors the Speaking gym bar (.gbar) and the buttons
+   mirror .shadowbtn/.shadownext in v3.css. Big tap targets throughout:
+   this is played on classroom tablets. */
+
+.fluency .hdr { display: flex; align-items: center; gap: 14px; }
+
+/* --- Topic card --- */
+.fl-topic { display: flex; gap: 18px; align-items: center; padding: 18px 22px; margin-bottom: 14px; }
+.fl-icon { font-size: 72px; line-height: 1; flex: none; background: #eef6ff; border: 3px solid #c9dcff;
+  border-radius: 22px; width: 104px; height: 104px; display: grid; place-items: center; }
+.fl-topictext { display: grid; gap: 8px; }
+.fl-prompt { font-family: "Baloo 2", Nunito, sans-serif; font-size: clamp(24px, 3.4vw, 34px); color: #13254a; line-height: 1.1; }
+.fl-starter { font-weight: 800; color: var(--soft); font-size: 18px; }
+.fl-starter b { color: var(--blue2, #1d55d6); }
+.fl-helps { display: flex; gap: 8px; flex-wrap: wrap; }
+.fl-help { background: #fff7d6; border: 2.5px solid var(--yellow); color: #7a5200; font-weight: 900;
+  border-radius: 99px; padding: 4px 14px; font-size: 17px; }
+
+.fl-best { font-weight: 800; color: var(--soft); margin: 0 2px 12px; font-size: 18px; }
+.fl-best b { color: #13254a; }
+
+/* --- Stage: clock, live counter, transcript --- */
+.fl-stage { padding: 20px 22px; display: grid; gap: 14px; }
+.fl-toprow { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.fl-clock { font-family: "Baloo 2", Nunito, sans-serif; font-weight: 800; font-size: 54px; line-height: 1;
+  color: #fff; background: linear-gradient(180deg, #58a2ff, #2b6ff2 55%, #1d55d6);
+  border-radius: 20px; padding: 6px 20px; box-shadow: 0 5px 0 #1640a8; min-width: 132px; text-align: center; }
+.fl-count { font-family: "Baloo 2", Nunito, sans-serif; font-size: 30px; color: #13254a; }
+.fl-count b { font-size: 44px; color: var(--mint, #2fc38b); }
+.fl-mode { margin-left: auto; font-weight: 900; font-size: 18px; color: var(--blue2, #1d55d6);
+  display: inline-flex; align-items: center; gap: 8px; }
+.fl-live-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--coral, #ff6b5b);
+  animation: flpulse 1.1s ease-in-out infinite; }
+@keyframes flpulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .65; } }
+
+/* progress bar: same idea as the gym's .gbar — a track with a filling <i> */
+.fl-bar { height: 18px; border-radius: 99px; background: #e3edfc; border: 2.5px solid #c9dcff; overflow: hidden; }
+.fl-bar i { display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, #2fc38b, #ffc21a, #ff6b5b); transition: width .25s linear; }
+
+.fl-live { margin: 0; min-height: 52px; font-weight: 800; font-size: 19px; color: var(--soft);
+  background: #eef6ff; border: 2.5px solid #c9dcff; border-radius: 16px; padding: 10px 14px; }
+
+/* --- Practice mode (typing) --- */
+.fl-practicebox { display: grid; gap: 8px; }
+.fl-practicebox[hidden] { display: none; }
+.fl-talab { font-weight: 900; font-size: 18px; color: #7a5200; }
+.fl-ta { font: inherit; font-weight: 700; color: var(--ink); width: 100%; resize: vertical;
+  border: 3px solid var(--yellow); border-radius: 16px; padding: 12px 14px; background: #fffdf2; }
+.fl-ta:focus-visible { outline: 4px solid #ffc21a; outline-offset: 2px; }
+.fl-practicebig { font-family: "Baloo 2", Nunito, sans-serif; font-weight: 800; font-size: 26px;
+  color: #7a5200; background: #fff7d6; border: 3px solid var(--yellow); border-radius: 99px;
+  padding: 6px 22px; display: inline-block; }
+
+/* --- Actions / notes / end screen --- */
+.fl-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+.fl-actions .btn { min-height: 60px; font-size: 23px; }
+.fl-actions .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.fl-note { margin: 0; font-weight: 800; color: var(--soft); font-size: 15.5px; line-height: 1.4; }
+.fl-bigwords { font-size: 1.35em; color: var(--mint, #2fc38b); }
+.fluency .col { position: relative; } /* anchor for the .burst celebration */
+
+@media (max-width: 640px) {
+  .fl-topic { flex-direction: column; text-align: center; }
+  .fl-helps { justify-content: center; }
+  .fl-mode { margin-left: 0; }
+  .fl-clock { font-size: 44px; min-width: 112px; }
+}
+@media (prefers-reduced-motion: reduce) { .fl-live-dot { animation: none; } .fl-bar i { transition: none; } }

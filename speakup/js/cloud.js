@@ -31,7 +31,7 @@ async function schoolSignIn(em,pw){em=String(em||'').trim().toLowerCase();pw=Str
 async function cloudEnter(){const u=fauth.currentUser;if(!u)return;const id='u_'+u.uid;
  let remote=null;try{const d=await cloudDoc(u.uid).get();if(d.exists&&d.data().p)remote=JSON.parse(d.data().p)}catch(e){console.warn(e)}
  const local=DB.profiles[id];
- if(remote)DB.profiles[id]=Object.assign(blankP(remote.name,remote.av),local?mergeP(local,remote):remote);
+ if(remote){delete remote.mem;DB.profiles[id]=Object.assign(blankP(remote.name,remote.av),local?mergeP(local,remote):remote);if(local&&local.mem)DB.profiles[id].mem=local.mem}
  else if(!local){const cur=S&&!S.uid&&S.xp>0?S:null;
   DB.profiles[id]=Object.assign(blankP(firstNameOf(u.email),0),{world:DB.settings.worlds[0]||'w3'});
   if(cur&&await askYes(`<h2>Keep this progress?</h2><p style="margin:0;font-weight:800">This device has <b>${esc(cur.name)}</b>'s progress (${cur.stars} ⭐). Is it yours? Save it in your account?</p>`))
@@ -50,13 +50,16 @@ function mergeP(a,b){if(!a)return b;if(!b)return a;const nw=(a._t||0)>=(b._t||0)
  const o={};for(const k of new Set([...Object.keys(nw),...Object.keys(old)])){
   o[k]=['name','av','world','prog','uid','email','_t'].includes(k)?(k in nw?nw[k]:old[k]):(k in nw&&k in old?m(nw[k],old[k],true):(k in nw?nw[k]:old[k]))}
  return o}
-const snapOf=p=>JSON.stringify(Object.assign({},p,{_t:0}));
+/* S.mem (what the buddies remember: favourite sport/food/animal, pet) is LOCAL-ONLY by decision:
+   it never leaves the device. It is stripped from the sync snapshot, from the pushed profile and
+   from anything merged in from the cloud, so what a child tells a buddy stays on this tablet. */
+const snapOf=p=>JSON.stringify(Object.assign({},p,{_t:0,mem:undefined}));
 const authed=()=>cloudOn()&&fauth&&fauth.currentUser&&fauth.currentUser.uid===S.uid;
 /* Bring the cloud copy and merge it into this device. Returns true if something new arrived. */
 async function cloudPull(){if(!authed())return false;const uid=S.uid;
- try{const d=await cloudDoc(uid).get();if(!d.exists||!d.data().p)return false;const r=JSON.parse(d.data().p);
-  if(!S||S.uid!==uid)return false;const before=snapOf(S),merged=mergeP(S,r);
-  for(const k of Object.keys(S))if(!(k in merged))delete S[k];Object.assign(S,merged);
+ try{const d=await cloudDoc(uid).get();if(!d.exists||!d.data().p)return false;const r=JSON.parse(d.data().p);delete r.mem;
+  if(!S||S.uid!==uid)return false;const before=snapOf(S),localMem=S.mem,merged=mergeP(S,r);
+  for(const k of Object.keys(S))if(!(k in merged)&&k!=='mem')delete S[k];Object.assign(S,merged);if(localMem)S.mem=localMem;else delete S.mem;
   const changed=snapOf(S)!==before;if(changed)save(true);return changed}catch(e){console.warn('cloud pull',e);return false}}
 /* Send this device's progress (merged with the cloud first, so nothing from another device is lost). */
 /* Short summary for the teachers' panel (field apps.speakup of students/{uid}, which the current Explora rules already let the student write and the tutor read): only numbers, no recordings or answers. */
@@ -74,7 +77,7 @@ let pushing=null;
 async function cloudPush(force,quick){if(!authed())return;const snap=snapOf(S);if(!force&&snap===lastPush)return;
  if(pushing)return pushing;
  pushing=(async()=>{try{if(!quick)await cloudPull();S._t=Date.now();save(true);
-  await cloudDoc(S.uid).set({p:JSON.stringify(S),t:S._t});lastPush=snapOf(S);
+  await cloudDoc(S.uid).set({p:JSON.stringify(Object.assign({},S,{mem:undefined})),t:S._t});lastPush=snapOf(S);
   saveSummary()}catch(e){console.warn('cloud save',e)}finally{pushing=null}})();return pushing}
 let kickT=null;function cloudKick(){if(!cloudOn())return;clearTimeout(kickT);kickT=setTimeout(()=>cloudPush(),3000)}
 setInterval(()=>cloudPush(),20000);

@@ -1,6 +1,6 @@
 /* ===== SpeakUp! engine: talk screen, missions, evaluation, mini-games, free chat ===== */
 let T=null;
-const PRAISE=['Great job!','Brilliant!','Well done!','Super!','Fantastic!','Excellent!','Spot on!'];
+const PRAISE=(window.SpeakUpReact&&SpeakUpReact.PRAISE)||['Great job!','Brilliant!','Well done!','Super!','Fantastic!','Excellent!','Spot on!'];
 /* help costs (design doc 19.5) */
 const COST={hint:.25,chip:.25,model:.5,after:.75,listen1:.25,listen2:.75,game:.25};
 
@@ -138,7 +138,8 @@ function userSaid(alts,how){if(!T)return;if(how=='type')clearShadow();window.__k
  if(how=='type'&&voiceReady()&&T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='choose'&&!T.game){toast('🎙️ Tap the microphone and say it out loud!');setMic('ready');return}
  const shown=alts[0];const d=add('you','<span></span>'+USR);if(d)d.querySelector('span').textContent=shown;S.turns++;chips([]);
  if(how=='voice'){T.spoke++;S.vturns=(S.vturns||0)+1}T.turns++;
- const ns=alts.map(norm);if(!S.days.includes(today()))S.days.push(today());save();setMic('ready');
+ const ns=alts.map(norm);try{if(window.SpeakUpMemory)SpeakUpMemory.observe(alts,{question:(T.call?(T.qs&&T.qs[T.qi]&&T.qs[T.qi].q):(T.q&&T.q.q))||'',slot:(T.call?(T.qs&&T.qs[T.qi]&&T.qs[T.qi].s):(T.q&&T.q.s))||'',bud:T.bud})}catch(e){}
+ if(!S.days.includes(today()))S.days.push(today());save();setMic('ready');
  if(RUDE.test(ns.join(' '))){if(T.call)caption(shown,'you');rudeReply();return}
  /* Stickers are for words the child SAYS: copying/typing a word does not win its sticker. */
  if(how=='voice'){const got=collect(ns);if(T.mission)T.stk=(T.stk||[]).concat(got)}
@@ -179,10 +180,10 @@ function gameSaid(ns,how){const g=T.game;
   if(how!='voice'){/* Copying the line by typing is writing practice, not pronunciation: no speaking stars. */
    add('game cline',`<span>✏️</span><b>Writing practice!</b><b class="cl">${cl.html}</b>`);
    if(n>=2||g.tries>=1){chips([]);markStepHow(how);T.help+=COST.model;botSay(voiceReady()?'Good writing! ✏️ Next time, say it out loud to win speaking stars.':'Good writing! ✏️').then(nextStep)}
-   else{g.tries++;botSay('Almost! Look at the orange words and try again.')}return}
+   else{g.tries++;botSay(window.SpeakUpReact?SpeakUpReact.line('encourage',T.bud):'Almost! Look at the orange words and try again.')}return}
   const card=add('game cline',`<span class="gstars">${starsRow(Math.max(n,1))}</span><b class="cl">${cl.html}</b>`);
   if(n>=2||g.tries>=1){chips([]);markStepHow(how);if(n>=2)burst();else T.help+=COST.game;botSay(n>=2?pick(PRAISE):`Good try! Listen: ${g.line}`).then(()=>{if(T&&!shadowOffer(g.line,T.bud,card,nextStep))nextStep()})}
-  else{g.tries++;botSay(`Almost! Look at the orange words. Listen again: ${g.line}`)}return}
+  else{g.tries++;botSay((window.SpeakUpReact?SpeakUpReact.line('encourage',T.bud):'Almost! Look at the orange words.')+` Listen again: ${g.line}`)}return}
  if(g.type=='say'){const w=g.target;const hit=ns.some(t=>t.includes(' '+w+' ')||t.includes(' '+plural(w)+' '));
   if(hit){markStepHow(how);g.good+=g.tries?0:1;g.round++;lightCard(w);burst();botSay(`Yes! It's ${aOrAn(vlabel(w))}!`).then(gameRound)}
   else{g.tries++;if(g.tries>=2){g.round++;botSay(`It's ${aOrAn(vlabel(w))}. Say it with me: ${vlabel(w)}!`).then(gameRound)}else{botSay('Try again! Look carefully.');chips([vlabel(w)])}}return}
@@ -215,7 +216,8 @@ function finishMission(){const m=T.mission,n=missionStars(),share=voiceShare(),p
 /* ---------- Free chat ---------- */
 function openChat(k){T={mission:null,bud:k,qi:0,order:Q[k].map((_,i)=>i).sort(()=>Math.random()-.5),n:0,last:'',spoke:0,turns:0};talkUI();T.q=Q[k][T.order[0]];chatCards();
  S.chatted=S.chatted||[];if(!S.chatted.includes(k)){S.chatted.push(k);save()}
- botSay(GREET[k].replace('{n}',S.name||'friend')+' '+T.q.q)}
+ const greet=(window.SpeakUpReact&&Math.random()<.5)?SpeakUpReact.line('greeting',k,S.name||'friend'):GREET[k].replace('{n}',S.name||'friend');
+ botSay(greet).then(async()=>{if(!T)return;const r=window.SpeakUpMemory?SpeakUpMemory.recallLine(k):'';if(r)await botSay(r);if(T)botSay(T.q.q)})}
 function chatTurn(ns){const q=T.q;const t=ns[0];let hit=null;for(const x of ns){hit=test(q,x);if(hit)break}
  const asksBack=/\b(what about you|and you|how about you)\b/.test(t)||/\b(you|your)\b.*\?/.test(t);
  if(!hit&&!asksBack){if(!T.retry){T.retry=1;chips([q.h]);botSay(offTopic(q,ns)+' '+q.q);return}
@@ -223,7 +225,7 @@ function chatTurn(ns){const q=T.q;const t=ns[0];let hit=null;for(const x of ns){
  T.retry=0;const rc=recast(t.trim());if(rc)addWords(rc.learn);
  let r=(rc?rc.say+' ':'')+(hit?fill(hit.x?q.ok:(q.ok2||q.ok),hit.x):pick(FALL));if(asksBack)r+=' '+q.me;
  T.n++;reward(T.n%4==0?1:0,5);
- if(T.n>=7){if(hit&&hit.x)lightCard(hit.x);botSay(r+` That was a great chat, ${S.name}! See you next time!`).then(()=>{if(T)endTalk()});return}
+ if(T.n>=7){if(hit&&hit.x)lightCard(hit.x);botSay(r+' '+(window.SpeakUpReact?SpeakUpReact.line('goodbye',T.bud,S.name):`That was a great chat, ${S.name}! See you next time!`)).then(()=>{if(T)endTalk()});return}
  T.qi=(T.qi+1)%T.order.length;T.q=Q[T.bud][T.order[T.qi]];if(hit&&hit.x)lightCard(hit.x);botSay(r).then(()=>{if(!T)return;chatCards();botSay(T.q.q)})}
 function chatCards(){const q=T.q;const l=q&&q.s?shuffle(SLOT[q.s].filter(w=>VIMG.has(w)||COLHEX[w])).slice(0,6):[];board(l,{title:l.length?'Ideas: tap a picture to hear it':''})}
 function switchPlayer(){voiceStop();if(micState=='listening')stopListen();T=null;micState='ready';document.body.classList.remove('playing');location.hash='players';route()}

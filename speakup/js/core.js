@@ -89,7 +89,7 @@ const starsRow=n=>Array.from({length:3},(_,i)=>`<img src="img/ic_star.webp" alt=
 /* ---------- Voice: speaking ---------- */
 const synth=window.speechSynthesis;let slow=false,voice=null;
 function pickVoice(){if(!synth)return;const v=synth.getVoices();const gb=v.filter(x=>/en[-_]GB/i.test(x.lang));
- voice=gb.find(x=>/natural|online/i.test(x.name))||gb.find(x=>/google/i.test(x.name))||gb.find(x=>/female|libby|sonia|serena|hazel|kate/i.test(x.name))||gb[0]||v.find(x=>/^en/i.test(x.lang))||null}
+ voice=gb.find(x=>/natural|online/i.test(x.name))||gb.find(x=>/google/i.test(x.name))||gb.find(x=>/female|libby|sonia|serena|hazel|kate/i.test(x.name))||gb[0]||v.find(x=>/^en/i.test(x.lang))||null;if(window.SpeakUpVoice)SpeakUpVoice.refresh()}
 if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
 let micState='ready';
 /* Recorded character voices (Kokoro, generated offline → audio/{who}/{hash}.mp3).
@@ -124,7 +124,7 @@ function playClips(urls,who){const tok=++vToken;const a=audioEl();if(ACTX&&ACTX.
  return new Promise(res=>{let ended=false;const fin=()=>{if(ended)return;ended=true;vDone=null;if(typeof lips=='function')lips(who,false);res()};vDone=fin;
   setMic('speaking');if(typeof lips=='function')lips(who,true);
   (async()=>{for(const u of urls){if(tok!==vToken)return fin();
-    if(typeof u==='object'){if(synth)await new Promise(r=>{try{const x=new SpeechSynthesisUtterance(u.tts);x.lang='en-GB';x.rate=(slow||DB.settings.slow)?.72:.92;x.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)x.voice=voice;x.onend=x.onerror=r;setTimeout(r,3000+u.tts.length*90);synth.speak(x)}catch(e){r()}});continue}
+    if(typeof u==='object'){if(synth)await new Promise(r=>{try{const x=window.SpeakUpVoice?SpeakUpVoice.makeUtt(u.tts,{character:who}):new SpeechSynthesisUtterance(u.tts);if(!window.SpeakUpVoice){x.lang='en-GB';x.rate=(slow||DB.settings.slow)?.72:.92;x.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)x.voice=voice}x.onend=x.onerror=r;setTimeout(r,3000+u.tts.length*90);synth.speak(x)}catch(e){r()}});continue}
     let src;try{src=await getClip(u)}catch(e){continue}if(tok!==vToken)return fin();
     a.src=src;a.playbackRate=(slow||DB.settings.slow)?.78:1;
     await new Promise(r=>{let t=setTimeout(r,15000);a.onended=a.onerror=()=>{clearTimeout(t);r()};a.onloadedmetadata=()=>{clearTimeout(t);t=setTimeout(r,(a.duration||8)*1000/(a.playbackRate||1)+1500)};a.play().catch(()=>{clearTimeout(t);r()})});
@@ -138,7 +138,7 @@ function speak(text,who){who=BUD[who]?who:'arthur';voiceStop();
    const ack=clipsFor(pick(['Okay!','I see.','Oh!','Ah, okay.','Oh, I see.']),who);if(ack)clips=ack.concat(clips)}}
  if(clips)return playClips(clips,who).then(()=>{if(micState=='speaking')setMic('ready')});
  return new Promise(res=>{if(!synth){res();return}
- try{synth.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[“”"]/g,'').replace(/…/g,'...'));u.lang='en-GB';u.rate=(slow||DB.settings.slow)?.72:.92;u.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)u.voice=voice;
+ try{synth.cancel();const u=window.SpeakUpVoice?SpeakUpVoice.makeUtt(String(text).replace(/[“”"]/g,'').replace(/…/g,'...'),{character:who}):new SpeechSynthesisUtterance(String(text).replace(/[“”"]/g,'').replace(/…/g,'...'));if(!window.SpeakUpVoice){u.lang='en-GB';u.rate=(slow||DB.settings.slow)?.72:.92;u.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)u.voice=voice}
  let done=false;const fin=()=>{if(!done){done=true;vDone=null;if(typeof lips=='function')lips(who,false);res()}};vDone=fin;u.onend=fin;u.onerror=fin;u.onstart=()=>{if(typeof lips=='function')lips(who,true)};setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
 
 /* ---------- Voice: listening ---------- */
