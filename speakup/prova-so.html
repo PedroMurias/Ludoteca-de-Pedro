@@ -4,6 +4,7 @@
 <button id="b1">1 · Audio normal</button>
 <button id="b2">2 · Audio con efecto boca</button>
 <button id="b3">3 · Voz del dispositivo</button>
+<button id="b4">4 · Como en el juego (nuevo)</button>
 <pre id="log"></pre>
 <script>
 const U='audio/arthur/00119fc1.mp3',L=t=>{log.textContent+=t+'\n'};
@@ -13,4 +14,5 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback';L('audioSes
 b1.onclick=()=>{const a=new Audio(U);a.onplaying=()=>L('1 suena (playing)');a.onerror=()=>L('1 error '+(a.error&&a.error.code));a.play().then(()=>L('1 play ok')).catch(e=>L('1 play falla: '+e.name))};
 let ctx;b2.onclick=async()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();L('2 contexto: '+ctx.state);const b=await (await fetch(U)).blob();const a=new Audio(URL.createObjectURL(b));const s=ctx.createMediaElementSource(a);const an=ctx.createAnalyser();s.connect(an);an.connect(ctx.destination);a.onplaying=()=>L('2 suena (playing)');await a.play();L('2 play ok')}catch(e){L('2 falla: '+e.name+' '+e.message)}};
 b3.onclick=()=>{if(!window.speechSynthesis)return L('3 sin voz del dispositivo');const u=new SpeechSynthesisUtterance('Hello! I am Arthur.');u.lang='en-GB';u.onstart=()=>L('3 empieza');u.onend=()=>L('3 termina');u.onerror=e=>L('3 error '+e.error);speechSynthesis.speak(u)};
+b4.onclick=async()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();L('4 contexto: '+ctx.state);await new Promise(r=>setTimeout(r,800));const ab=await (await fetch(U)).arrayBuffer();const buf=await new Promise((ok,ko)=>{const p=ctx.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko)});const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);s.onended=()=>L('4 termina');s.start();L('4 suena ('+buf.duration.toFixed(1)+' s)')}catch(e){L('4 falla: '+e.name+' '+e.message)}};
 </script></body></html>

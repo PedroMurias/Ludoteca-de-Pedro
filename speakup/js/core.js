@@ -109,7 +109,9 @@ function clipsFor(text,who){const set=VSET[who];if(!set)return null;const out=[]
 const CLIPC=new Map();
 function getClip(u){if(!CLIPC.has(u))CLIPC.set(u,fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{CLIPC.delete(u);throw e}));return CLIPC.get(u)}
 function preloadLines(list,who){for(const t of list||[]){const c=clipsFor(t,who);if(c)c.forEach(u=>{if(typeof u==='string')getClip(u).catch(()=>{})})}}
-let AUD=null,ACTX=null,ANA=null,ABUF=null,vToken=0,vDone=null;
+let AUD=null,ACTX=null,ANA=null,ABUF=null,vToken=0,vDone=null,vSrc=null,vPlaying=false;
+const BUFC=new Map();
+function getBuf(u){if(!BUFC.has(u))BUFC.set(u,fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,ko)=>{const p=ACTX.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko)})).catch(e=>{BUFC.delete(u);throw e}));return BUFC.get(u)}
 let AGEST=false;
 /* iPhone/iPad: with the silent switch on, sound that goes through the Web Audio engine is muted.
    Ask for "playback" mode (iOS 16.4+); on older iPhones skip the engine so the <audio> element still sounds. */
@@ -124,8 +126,8 @@ function unlockAudio(){if(AGEST)return;AGEST=true;if(AUD&&!AUD.paused)return;AUD
 /* iPhone only lets sound start on touchend/click (not pointerdown) */
 for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{capture:true,once:false,passive:true});
 /* mouth opening 0..1 from the real sound, used by lips() */
-window.lipLevel=()=>{if(!ANA||!AUD||AUD.paused)return null;ANA.getByteTimeDomainData(ABUF);let s=0;for(const v of ABUF){const d=(v-128)/128;s+=d*d}return Math.min(1,Math.sqrt(s/ABUF.length)*4.5)};
-function voiceStop(){vToken++;if(AUD){try{AUD.pause()}catch(e){}}if(synth)synth.cancel();if(vDone){const f=vDone;vDone=null;f()}}
+window.lipLevel=()=>{if(!ANA||(!vPlaying&&(!AUD||AUD.paused)))return null;ANA.getByteTimeDomainData(ABUF);let s=0;for(const v of ABUF){const d=(v-128)/128;s+=d*d}return Math.min(1,Math.sqrt(s/ABUF.length)*4.5)};
+function voiceStop(){vToken++;if(vSrc){try{vSrc.stop()}catch(e){}vSrc=null;vPlaying=false}if(AUD){try{AUD.pause()}catch(e){}}if(synth)synth.cancel();if(vDone){const f=vDone;vDone=null;f()}}
 function playClips(urls,who){const tok=++vToken;let a=audioEl();
  return new Promise(res=>{let ended=false;const fin=()=>{if(ended)return;ended=true;vDone=null;if(typeof lips=='function')lips(who,false);res()};vDone=fin;
   setMic('speaking');if(typeof lips=='function')lips(who,true);
@@ -135,6 +137,11 @@ function playClips(urls,who){const tok=++vToken;let a=audioEl();
     if(ACTX.state!=='running'){try{a.pause()}catch(e){}AUD=new Audio();try{AUD.preservesPitch=true;AUD.webkitPreservesPitch=true}catch(e){}ANA=null;ACTX=null;a=AUD}}
    for(const u of urls){if(tok!==vToken)return fin();
     if(typeof u==='object'){if(synth)await new Promise(r=>{try{const x=new SpeechSynthesisUtterance(u.tts);x.lang='en-GB';x.rate=(slow||DB.settings.slow)?.72:.92;x.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)x.voice=voice;x.onend=x.onerror=r;setTimeout(r,3000+u.tts.length*90);synth.speak(x)}catch(e){r()}});continue}
+    /* iPhone/iPad: play through the (unlocked) sound engine; a new <audio> outside a tap would stay silent there */
+    if(IOS&&ACTX&&ACTX.state==='running'){let buf=null;try{buf=await getBuf(u)}catch(e){}if(tok!==vToken)return fin();
+     if(buf){await new Promise(r=>{const sn=ACTX.createBufferSource();sn.buffer=buf;const rate=(slow||DB.settings.slow)?.85:1;sn.playbackRate.value=rate;sn.connect(ANA||ACTX.destination);
+       let t;const done=()=>{clearTimeout(t);if(vSrc===sn){vSrc=null;vPlaying=false}r()};t=setTimeout(done,buf.duration*1000/rate+1500);sn.onended=done;vSrc=sn;vPlaying=true;try{sn.start()}catch(e){done()}});
+      if(tok!==vToken)return fin();await new Promise(r=>setTimeout(r,140));continue}}
     let src;try{src=await getClip(u)}catch(e){continue}if(tok!==vToken)return fin();
     a.src=src;a.playbackRate=(slow||DB.settings.slow)?.78:1;
     await new Promise(r=>{let t=setTimeout(r,15000);a.onended=a.onerror=()=>{clearTimeout(t);r()};a.onloadedmetadata=()=>{clearTimeout(t);t=setTimeout(r,(a.duration||8)*1000/(a.playbackRate||1)+1500)};a.play().catch(()=>{clearTimeout(t);r()})});
