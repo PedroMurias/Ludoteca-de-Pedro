@@ -98,7 +98,8 @@ body.hasmic .type{display:none}
 .tchar{height:330px}.tchar img{height:100%;width:auto;display:block;margin:0 auto}
 .tcard{background:#fff;border-radius:26px;border:3px solid #ffe08a;box-shadow:0 8px 20px rgba(200,140,0,.12);padding:20px 24px;display:grid;gap:12px}
 .tnum{justify-self:start;background:#fff2bf;color:#8a6200;font-weight:900;padding:3px 12px;border-radius:99px}
-.tstruct{margin:0;font-family:"Baloo 2";font-size:40px;line-height:1.15;color:#1d55d6;background:linear-gradient(transparent 62%,#ffe066 62%);justify-self:start;padding:0 6px}
+.tstruct{margin:0;font-family:"Baloo 2";font-size:40px;line-height:1.2;color:#1d55d6;justify-self:start}
+.tstruct span{background:linear-gradient(transparent 60%,#ffe066 60%);padding:0 6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ttip{margin:0;font-size:20px;font-weight:800;color:#1b3566}
 .tex{display:grid;gap:8px}.tex b{color:var(--soft)}
 .tex button{display:flex;gap:10px;align-items:center;text-align:left;padding:10px 14px;border-radius:16px;background:#eef5ff;border:2px solid #d5e5ff;font-weight:800;font-size:19px;color:#13254a}
@@ -178,27 +179,3 @@ body[data-mic=listening] .who::before{content:"👂";animation:dots 1.2s steps(1
 .lgoog:hover{background:#f8fafc}.lgoog:active{transform:translateY(2px);box-shadow:none}.lgoog:disabled{opacity:.6}
 .lguest{width:100%;border:0;border-radius:16px;padding:14px 16px;font:inherit;font-weight:900;font-size:17px;background:linear-gradient(180deg,#a78bfa,#8b5cf6);color:#fff;box-shadow:0 4px 0 #6d48d8;cursor:pointer}
 .lguest:active{transform:translateY(3px);box-shadow:none}
-
-/* ===== Speaking scores, listening transcripts, exits, world choice ===== */
-.ludobtn{display:inline-flex;align-items:center;min-height:46px;padding:6px 16px;border-radius:99px;font-weight:900;text-decoration:none;color:#18336b;background:#fff;border:2px solid #e2ecfb;box-shadow:0 2px 6px rgba(40,90,200,.08);white-space:nowrap}
-@media(max-width:820px){.ludobtn{min-height:40px;padding:4px 10px;font-size:14px}}
-.msg .showtext{flex:none;order:1;min-height:40px;padding:4px 14px;border-radius:99px;background:#eef4ff;color:#1d55d6;font-weight:900;border:2px solid #c9dcff}
-.saybubs button.sel{border-color:#2b6ff2;box-shadow:0 4px 0 #2b6ff2,0 0 0 3px #cfe2ff}
-.worldpick{display:grid;gap:12px;width:100%}
-.worldpick button{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left;padding:16px 18px;border-radius:20px;background:#fff;border:2.5px solid #d5e5ff;box-shadow:0 4px 0 #dbe7fa;color:#13254a}
-.worldpick button span{grid-row:span 2;font-size:40px}
-.worldpick button b{font-family:"Baloo 2",Nunito,sans-serif;font-size:24px;line-height:1.1}
-.worldpick button small{font-weight:800;color:var(--soft)}
-.worldpick button:hover{border-color:#9cc4ff;transform:translateY(-2px)}
-
-/* ===== Shadowing: listen to your own voice next to the model ===== */
-.shadowbar{margin-top:12px;padding:14px;border-radius:18px;background:#eef6ff;border:2.5px solid #c9dcff;display:flex;flex-direction:column;gap:10px}
-.shadowbar>b{font-family:"Baloo 2",Nunito,sans-serif;font-size:21px;color:#13254a}
-.shadowrow{display:flex;flex-wrap:wrap;gap:10px}
-.shadowbtn{min-height:56px;padding:10px 20px;border-radius:99px;border:2.5px solid #9cc4ff;background:#fff;color:#1d55d6;font:inherit;font-weight:900;font-size:19px;cursor:pointer;box-shadow:0 4px 0 #c9dcff}
-.shadowbtn:hover:not(:disabled){border-color:#2b6ff2}
-.shadowbtn:active:not(:disabled){transform:translateY(3px);box-shadow:none}
-.shadowbtn:disabled{opacity:.55;cursor:wait}
-.shadowbtn:focus-visible{outline:4px solid #ffc21a;outline-offset:2px}
-.shadowbtn.shadownext{margin-left:auto;background:#2b6ff2;border-color:#2b6ff2;color:#fff;box-shadow:0 4px 0 #1d55d6}
-.shadownote{font-weight:800;color:var(--soft);font-size:14px;line-height:1.35}
