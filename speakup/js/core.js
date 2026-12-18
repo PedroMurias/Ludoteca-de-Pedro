@@ -111,8 +111,13 @@ function getClip(u){if(!CLIPC.has(u))CLIPC.set(u,fetch(u).then(r=>{if(!r.ok)thro
 function preloadLines(list,who){for(const t of list||[]){const c=clipsFor(t,who);if(c)c.forEach(u=>{if(typeof u==='string')getClip(u).catch(()=>{})})}}
 let AUD=null,ACTX=null,ANA=null,ABUF=null,vToken=0,vDone=null;
 let AGEST=false;
+/* iPhone/iPad: with the silent switch on, sound that goes through the Web Audio engine is muted.
+   Ask for "playback" mode (iOS 16.4+); on older iPhones skip the engine so the <audio> element still sounds. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const WA_OK=!IOS||!!navigator.audioSession;
 function audioEl(){if(AUD)return AUD;AUD=new Audio();AUD.preload='auto';try{AUD.preservesPitch=true;AUD.mozPreservesPitch=true;AUD.webkitPreservesPitch=true}catch(e){}
- if(AGEST)try{const AC=window.AudioContext||window.webkitAudioContext;ACTX=new AC();const src=ACTX.createMediaElementSource(AUD);ANA=ACTX.createAnalyser();ANA.fftSize=512;ABUF=new Uint8Array(ANA.fftSize);src.connect(ANA);ANA.connect(ACTX.destination)}catch(e){ACTX=null;ANA=null}
+ if(AGEST&&WA_OK)try{const AC=window.AudioContext||window.webkitAudioContext;ACTX=new AC();const src=ACTX.createMediaElementSource(AUD);ANA=ACTX.createAnalyser();ANA.fftSize=512;ABUF=new Uint8Array(ANA.fftSize);src.connect(ANA);ANA.connect(ACTX.destination)}catch(e){ACTX=null;ANA=null}
  return AUD}
 /* audio can only be unlocked inside a tap: build the player (with the analyser for the mouth) on the first tap */
 function unlockAudio(){if(AGEST)return;AGEST=true;if(AUD&&!AUD.paused)return;AUD=null;const a=audioEl();try{if(ACTX)ACTX.resume().catch(()=>{});a.src='data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YcgAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';a.play().catch(()=>{})}catch(e){}}
