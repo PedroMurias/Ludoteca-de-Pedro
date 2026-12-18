@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de sonido</title>
+<style>body{font:18px/1.4 system-ui,sans-serif;max-width:520px;margin:20px auto;padding:0 16px;background:#f4f6fb}button{display:block;width:100%;margin:10px 0;padding:16px;font:inherit;font-weight:800;border:0;border-radius:14px;background:#2563eb;color:#fff}button.ok{background:#16a34a}pre{background:#fff;border-radius:12px;padding:12px;font-size:13px;white-space:pre-wrap}</style></head><body>
+<h2>🔊 Prueba de sonido</h2><p>Toca cada botón y fíjate en cuál se oye.</p>
+<button id="b1">1 · Audio normal</button>
+<button id="b2">2 · Audio con efecto boca</button>
+<button id="b3">3 · Voz del dispositivo</button>
+<pre id="log"></pre>
+<script>
+const U='audio/arthur/00119fc1.mp3',L=t=>{log.textContent+=t+'\n'};
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+L('iOS: '+IOS+' · audioSession: '+(navigator.audioSession?navigator.audioSession.type:'no')+' · SpeechRecognition: '+!!(window.SpeechRecognition||window.webkitSpeechRecognition));
+try{if(navigator.audioSession)navigator.audioSession.type='playback';L('audioSession → '+(navigator.audioSession&&navigator.audioSession.type))}catch(e){L('audioSession error '+e)}
+b1.onclick=()=>{const a=new Audio(U);a.onplaying=()=>L('1 suena (playing)');a.onerror=()=>L('1 error '+(a.error&&a.error.code));a.play().then(()=>L('1 play ok')).catch(e=>L('1 play falla: '+e.name))};
+let ctx;b2.onclick=async()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();L('2 contexto: '+ctx.state);const b=await (await fetch(U)).blob();const a=new Audio(URL.createObjectURL(b));const s=ctx.createMediaElementSource(a);const an=ctx.createAnalyser();s.connect(an);an.connect(ctx.destination);a.onplaying=()=>L('2 suena (playing)');await a.play();L('2 play ok')}catch(e){L('2 falla: '+e.name+' '+e.message)}};
+b3.onclick=()=>{if(!window.speechSynthesis)return L('3 sin voz del dispositivo');const u=new SpeechSynthesisUtterance('Hello! I am Arthur.');u.lang='en-GB';u.onstart=()=>L('3 empieza');u.onend=()=>L('3 termina');u.onerror=e=>L('3 error '+e.error);speechSynthesis.speak(u)};
+</script></body></html>
