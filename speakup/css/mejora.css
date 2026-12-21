@@ -40,3 +40,15 @@ button,a{touch-action:manipulation}
 .tile,.gcard,.caller,.gi{min-height:56px}
 @media (prefers-reduced-motion:reduce){.hello .hav{animation:none}.tile:hover,.gcard:hover,.caller:hover{transform:none}}
 @media (max-width:640px){.classroom-cta{flex-wrap:wrap}.class-actions .btn{flex:1 1 42%}}
+
+/* ===== Fixes crítics 2026-12-21 (PR fixes) ===== */
+/* Suggested questions (20 questions) and Would-you-rather options are real tappable controls */
+.qideas .qidea{cursor:pointer}
+.qideas .qidea:hover,.qideas .qidea:focus-visible{outline:3px solid var(--accent,#2b6ff2);outline-offset:1px}
+.wyr .wyr-opt{cursor:pointer}
+.wyr .wyr-opt:hover,.wyr .wyr-opt:focus-visible{outline:3px solid var(--accent,#2b6ff2);outline-offset:1px}
+/* Balloon race: the word to say, always visible as big text under the card */
+.bword-t{display:block;text-align:center;font-size:clamp(28px,4.5vw,44px);font-weight:900;color:#13254a;margin-top:6px;letter-spacing:.5px}
+/* Skip/Next safety net when there is no usable microphone */
+.skipbtn{display:inline-block;margin:6px auto;padding:12px 22px;font-size:19px;font-weight:900;border:none;border-radius:999px;background:#ff9f1a;color:#13254a;cursor:pointer;box-shadow:0 3px 0 #d97e06}
+.skipbtn:active{transform:translateY(2px);box-shadow:none}

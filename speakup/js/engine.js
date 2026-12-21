@@ -35,7 +35,11 @@ function talkUI(){const m=T.mission;
  <div class="tools"><button id="end"><span class="xr">✕</span>${m?'Finish':'End chat'}</button><button id="switchp">👥 Switch player</button><button id="hint">${ic('bulb')}Help</button><button id="again">${ic('speaker')}Listen again</button><button id="slow" aria-pressed="${slow}">${ic('turtle')}Slower</button>${m&&ST().catalan?`<button id="ca">🗨️ Català</button>`:''}</div></div></section>
  ${m?'':`<aside class="buds"><h3>Choose your buddy:</h3>${Object.keys(BUD).map(k=>`<button data-b="${k}" class="${k==T.bud?'on':''}"><span class="av">${avatar(k)}</span>${BUD[k].name}</button>`).join('')}</aside>`}</div>`;
  document.getElementById('mic').onclick=startListen;
- document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const i=document.getElementById('typeIn');const v=i.value.trim();if(!v||micState=='speaking'||micState=='processing')return;i.value='';listenStart=Date.now();userSaid([v],'type')};
+ document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const i=document.getElementById('typeIn');const v=i.value.trim();if(!v)return;
+  /* Never eat a typed answer in silence: if the character is still talking, Send cuts the
+     voice (voiceStop also frees the mic state) and the answer is judged like any other. */
+  if(micState=='speaking')voiceStop();if(micState=='processing')setMic('ready');
+  i.value='';listenStart=Date.now();userSaid([v],'type')};
  document.getElementById('hint').onclick=showHint;
  document.getElementById('again').onclick=()=>{if(T.last)speak(T.last,T.lastWho||T.bud)};
  document.getElementById('slow').onclick=e=>{slow=!slow;e.currentTarget.setAttribute('aria-pressed',slow)};
@@ -90,7 +94,7 @@ function startMission(m){T={mission:m,bud:m.bud,i:0,tries:0,help:0,learned:[],la
  botSay(`Hi, ${S.name||'friend'}! Welcome to ${m.place||m.title}. Ready? Let's go!`).then(runStep)}
 function markStep(){for(const li of document.querySelectorAll('#chl li')){const i=+li.dataset.i;li.classList.toggle('ok',i<T.i);li.classList.toggle('cur',i==T.i);li.querySelector('b').style.background=i<T.i?'':(i==T.i?'#2b6ff2':'#9db3d6')}
  const c=document.querySelector('#chl li.cur');if(c&&c.scrollIntoView&&window.innerWidth>820)c.scrollIntoView({block:'nearest'})}
-function runStep(){if(!T||!T.mission)return;const m=T.mission;if(T.i>=m.steps.length){setTimeout(finishMission,400);return}
+function runStep(){if(!T||!T.mission)return;voiceStop();const m=T.mission;if(T.i>=m.steps.length){setTimeout(finishMission,400);return}
  const st=m.steps[T.i];T.tries=0;markStep();chips([]);board([]);
  if(st.g){startGame(st);return}
  if(st.t=='listen'){runListen(st);return}
@@ -133,7 +137,22 @@ function listenPick(st,i,el){if(micState=='speaking')return;enableShowText();con
  else{el.classList.add('no');T.lt++;
   if(T.lt==1){T.help+=COST.listen1;botSay("Not quite. Listen again!").then(()=>botSay(st.b,st.who||T.bud,{hide:1}))}
   else{T.help+=COST.listen2-COST.listen1;botSay(`The answer is: ${st.opts[st.a]}.`).then(nextStep)}}}
-function userSaid(alts,how){if(!T)return;if(how=='type')clearShadow();window.__kidAt=Date.now();if(T.first){setMic('ready');firstSaid(alts,how);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
+/* ---------- Skip/Next safety net (no usable microphone) ----------
+   Typing is writing practice, never speaking credit — but a child with no usable mic must
+   never be trapped: after 2 typed attempts on the SAME step that did not advance, a visible
+   "Skip this one" button appears. It is never offered while the voice path works. */
+function saidKey(){if(!T)return '';if(T.mission)return 'm'+T.i;if(T.gym)return 'g'+T.i;if(T.balloon)return 'b'+T.i;if(T.wyr)return 'w'+T.i+'.'+T.stage;if(T.guess)return 'q';if(T.teach)return 't'+T.i;if(T.call)return 'c'+T.qi;return 'x'}
+function noteTypeTry(k){if(!T||voiceReady()||saidKey()!==k)return;if(T._sk!==k){T._sk=k;T._skn=0}T._skn=(T._skn||0)+1;
+ if(T._skn<2||document.getElementById('skipBtn'))return;const host=document.getElementById('chips');if(!host)return;
+ const b=document.createElement('button');b.id='skipBtn';b.type='button';b.className='skipbtn';b.textContent='Skip this one ▶';b.onclick=skipStep;host.appendChild(b)}
+function skipStep(){if(!T)return;voiceStop();chips([]);
+ if(T.mission){const st=T.mission.steps[T.i];if(st&&!st.g&&st.t!='listen'&&st.t!='choose'){markStepHow('type');botSay(`You can say: “${st.m||st.b}”`).then(nextStep)}else if(st&&st.t=='choose'){markStepHow('type');const o=st.opts[0];botSay(`Let's say: “${o.say}” ${o.r}`).then(nextStep)}else nextStep();return}
+ if(T.gym){T.i++;gymItem();return}
+ if(T.balloon){T.i++;if(T.i>=T.words.length)balloonEnd();else balloonWord();return}
+ if(T.wyr){T.i++;wyrAsk();return}
+ if(T.guess){const gg=T;botSay(`It was ${aOrAn(T.ani)}! Ask me again soon.`).then(()=>{if(T===gg){T=null;document.body.classList.remove('playing');location.hash='talk'}});return}
+ if(T.teach){T.i++;teachCard();return}}
+function userSaid(alts,how){if(!T)return;if(how=='type')clearShadow();window.__kidAt=Date.now();const _sk=how=='type'?saidKey():null;if(T.first){setMic('ready');firstSaid(alts,how);return}if(T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='listen'&&!T.game){toast('Tap an answer!');setMic('ready');return}
  /* "Choose and say" must really be said: typing is only accepted when there is no usable microphone. */
  if(how=='type'&&voiceReady()&&T.mission&&T.mission.steps[T.i]&&T.mission.steps[T.i].t=='choose'&&!T.game){toast('🎙️ Tap the microphone and say it out loud!');setMic('ready');return}
  const shown=alts[0];const d=add('you','<span></span>'+USR);if(d)d.querySelector('span').textContent=shown;S.turns++;chips([]);
@@ -144,12 +163,13 @@ function userSaid(alts,how){if(!T)return;if(how=='type')clearShadow();window.__k
  /* Stickers are for words the child SAYS: copying/typing a word does not win its sticker. */
  if(how=='voice'){const got=collect(ns);if(T.mission)T.stk=(T.stk||[]).concat(got)}
  if(T.call)caption(shown,'you');
- if(modeSaid(ns,how))return;
- if(T.game)gameSaid(ns,how);else if(T.mission)missionTurn(ns,shown,how);else chatTurn(ns)}
+ if(modeSaid(ns,how)){if(_sk)noteTypeTry(_sk);return}
+ if(T.game)gameSaid(ns,how);else if(T.mission)missionTurn(ns,shown,how);else chatTurn(ns);
+ if(_sk)noteTypeTry(_sk)}
 
 /* ---------- Mini-games ---------- */
 const GNAME={tap:'Listen and tap!',say:'What is it? Say the word!',repeat:'Repeat after me!',qa:'Quick answers!',quiz:'Listen and choose!'};
-function startGame(st){const g={type:st.g,set:st.set||[],rounds:st.rounds||1,round:0,line:st.line,good:0,tries:0,st};T.game=g;
+function startGame(st){voiceStop();const g={type:st.g,set:st.set||[],rounds:st.rounds||1,round:0,line:st.line,good:0,tries:0,st};T.game=g;
  if(g.type=='qa'){g.items=shuffle(st.items).slice(0,Math.min(st.rounds||5,st.items.length));g.rounds=g.items.length}
  if(g.type=='quiz'){g.items=shuffle(st.items).slice(0,Math.min(st.rounds||4,st.items.length));g.rounds=g.items.length}
  add('game',`<span class="gtag">${ic('star')}Mini-game</span><b>${esc(st.title||GNAME[g.type])}</b>`);

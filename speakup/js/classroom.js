@@ -71,12 +71,18 @@ var CLASS_PHRASES = {
   w1:[ 'Hello! My name is…','I like pizza.','I can play football.','This is my family.','I have got a dog.','It is sunny today.','Can I have some water, please?','I am happy today!' ],
   w3:[ 'Last weekend I went to the beach.','I would like a sandwich, please.','The elephant is bigger than the horse.','I have never been to London.','This summer I am going to visit my cousins.','My favourite subject is science because it is fun.','Excuse me, where is the museum?','I think reading is more interesting than gaming.' ]
 };
-var classIdx=0, classWho='arthur';
+var classIdx=0, classWho='arthur', classRec=null;
 function startClassroom(){
+  /* Same voice-queue cut as every other screen: entering Classroom Mode (or moving to the
+     next phrase) kills any clip/TTS still pending from the previous screen, and stops a
+     class recognizer left listening. speak() alone could not be trusted for this because
+     fire-and-forget speaks on other screens are not chained. */
+  if(typeof voiceStop==='function') voiceStop();
+  if(classRec){ try{ classRec.stop(); }catch(e){} classRec=null; }
   var w = (typeof curWorld==='function' && curWorld() && curWorld().id==='w3') ? 'w3':'w1';
   var list = CLASS_PHRASES[w]; var phrase = list[classIdx % list.length];
   app.innerHTML = '<div class="frame page classroom">'
-    + '<div class="hdr"><span class="abig">🖥️</span><h1 style="margin-right:auto">Classroom Mode <small class="wsub">Mode Aula · Tota la classe, una pissarra — sense comptes dels alumnes</small></h1><a class="btn g" href="#talk">Exit</a></div>'
+    + '<div class="hdr"><span class="abig">🖥️</span><h1 style="margin-right:auto">Classroom Mode <small class="wsub">Mode Aula · Tota la classe, una pissarra — sense comptes dels alumnes</small></h1><a class="btn g" href="#talk" id="classExit">Exit</a></div>'
     + '<div class="class-stage"><span class="lipbox class-bud">'+ (typeof lipImg==='function'? lipImg(classWho, null, 'fullav') : '') +'</span>'
     + '<p class="class-phrase" id="classPhrase">'+esc(phrase)+'</p>'
     + '<p class="class-heard" id="classHeard" aria-live="polite">Teacher: play the model, the class repeats together, then tap “Listen to the class”.</p>'
@@ -90,11 +96,13 @@ function startClassroom(){
   document.getElementById('classModel').onclick=function(){ speak(phrase, classWho); };
   document.getElementById('classSlow').onclick=function(){ var was=slow; slow=true; speak(phrase, classWho).then(function(){ slow=was; }); };
   document.getElementById('classNext').onclick=function(){ classIdx++; classWho=Object.keys(BUD)[classIdx%4]; startClassroom(); };
+  document.getElementById('classExit').onclick=function(){ if(typeof voiceStop==='function') voiceStop(); if(classRec){ try{ classRec.stop(); }catch(e){} classRec=null; } };
   document.getElementById('classListen').onclick=function(){
     var heardEl=document.getElementById('classHeard');
     var SRw = window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SRw){ heardEl.textContent='Speech recognition is not available in this browser (use Chrome/Edge). The class can still repeat after the model.'; return; }
     var rec; try{ rec=new SRw(); }catch(e){ heardEl.textContent='Microphone blocked. Check the browser permission and try again.'; return; }
+    classRec=rec; rec.onend=function(){ if(classRec===rec) classRec=null; };
     rec.lang='en-GB'; rec.interimResults=false; rec.maxAlternatives=3;
     heardEl.textContent='🎙️ Listening… the whole class, say it together!';
     rec.onresult=function(ev){ var alts=[]; for(var i=0;i<ev.results[0].length;i++) alts.push(ev.results[0][i].transcript);
