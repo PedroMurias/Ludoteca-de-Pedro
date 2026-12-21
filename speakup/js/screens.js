@@ -33,6 +33,7 @@ function renderHome(){const w=curWorld(),ms=w.missions,t=ms[nextIdx(ms)],L=level
    </div>
    <a class="tbtn" href="#talk">🎮 ALL GAMES</a></div>
  </div>
+ <a class="classroom-cta" href="#classroom"><span style="font-size:40px">🖥️</span><span><b>Classroom Mode · Mode Aula</b><small>Teacher-led on the big screen: the whole class speaks together. No pupil accounts.</small></span><span class="cta-arrow">▶</span></a>
  <section class="strip"><div class="lvbox"><b>Level ${L.lv} · ${lvName(L.lv)}</b><div class="bar"><i style="width:${Math.max(4,L.into/L.need*100)}%"></i></div><small>${L.into} / ${L.need} XP to the next level</small></div>
   <a class="sbtn sb1" href="#map">🗺️ My map<small>${done} / ${ms.length} stops</small></a><a class="sbtn sb2" href="#album">📒 My album<small>${albumCount()} / ${ALLW.length}</small></a><a class="sbtn sb3" href="#me">🏆 My trophies<small>${S.badges.length} / ${BADGES.length}</small></a></section>
  </div>`}
@@ -172,6 +173,7 @@ function renderTeacher(){const st=ST();
   <p class="note">Microphone: ${canMic()?'✅ available in this browser':'❌ not available (use Chrome or Edge)'} · Voice: ${voice?esc(voice.name):'default'}</p></div>
  <div class="card"><h2>Teacher PIN</h2><p class="note">${st.pin?'A PIN is set on this device for quick access.':'No PIN yet on this device. Set one for quick access; pupils and guests cannot set or reset it.'}</p>
   <form id="pinform" style="display:flex;gap:10px;flex-wrap:wrap"><input id="newpin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" aria-label="New PIN" placeholder="4 digits" style="width:130px;min-height:48px;border-radius:14px;border:2px solid #dbe7fa;font:900 22px Nunito;text-align:center;letter-spacing:.3em"><button class="btn b">${st.pin?'Change PIN':'Set PIN'}</button></form></div>
+ <div class="card wide"><h2>Words the class finds hard</h2><p class="note">From speaking attempts on this device (word level, not phonemes). Use Classroom Mode to practise them together.</p><div class="words">${(()=>{const agg={};for(const [,p] of ps)for(const [w,n] of Object.entries(p.weak||{}))agg[w]=(agg[w]||0)+n;const top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,12);return top.length?top.map(([w,n])=>`<button data-w="${esc(w)}">${ic('speaker')}${esc(w)} · ${n}</button>`).join(''):'<span class="note">No hard words recorded yet.</span>'})()}</div></div>
  <div class="card wide"><h2>Players on this device (${ps.length})</h2>${ps.length?`<table class="pt"><tr><th></th><th>Name</th><th>Stars</th><th>Stops</th><th>Minutes</th><th>Answers</th><th>Last day</th><th></th></tr>${ps.map(([id,p])=>`<tr><td>${pav(p,'pav sm')}</td><td><b>${esc(p.name)}</b></td><td>${p.stars}</td><td>${Object.keys(p.done).length}</td><td>${Math.floor(p.sec/60)}</td><td>${p.turns}</td><td>${esc(p.days[p.days.length-1]||'—')}</td><td><button class="mini-b" data-del="${id}">Delete</button></td></tr>`).join('')}</table>`:'<p>No players yet.</p>'}
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn b" id="exp">⬇️ Export all (file)</button><label class="btn g">⬆️ Import file<input type="file" id="imp" accept=".json" hidden></label><button class="btn g" id="rep">🖨️ Report</button></div></div>
  </div></div>`;
@@ -184,6 +186,7 @@ function renderTeacher(){const st=ST();
   if(!/^\d{4}$/.test(v)){toast('4 digits, please');return}st.pin=v;st.pinFails=0;st.pinLockUntil=0;save();toast('PIN saved on this device');renderTeacher()};
  document.getElementById('out').onclick=()=>{teacherOk=false;location.hash=S?'home':'players'};
  for(const b of app.querySelectorAll('[data-del]'))b.onclick=()=>{const p=DB.profiles[b.dataset.del];if(confirm(`Delete ${p.name}? This cannot be undone.`)){delete DB.profiles[b.dataset.del];if(DB.current==b.dataset.del){DB.current=null;S=null}save();renderTeacher()}};
+ for(const b of app.querySelectorAll('.teacher [data-w]'))b.onclick=()=>speak(b.dataset.w,'arthur');
  document.getElementById('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({speakup:2,date:today(),profiles:DB.profiles},null,1)],{type:'application/json'}));a.download=`speakup-players-${today()}.json`;a.click()};
  document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);let n=0;for(const [id,p] of Object.entries(o.profiles||{})){DB.profiles[id]=p;n++}save();toast(n+' players imported');renderTeacher()}).catch(()=>toast('That file does not work'))};
  document.getElementById('rep').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write(`<title>SpeakUp! report</title><style>body{font:14px sans-serif;padding:20px}td,th{border:1px solid #ccc;padding:4px 8px}table{border-collapse:collapse}</style><h1>SpeakUp! · ${today()}</h1><table><tr><th>Name</th><th>Stars</th><th>Minutes</th><th>Answers</th>${WORLDS.flatMap(x=>x.missions).map(m=>`<th>${esc(m.place||m.title)}</th>`).join('')}</tr>${ps.map(([id,p])=>`<tr><td>${esc(p.name)}</td><td>${p.stars}</td><td>${Math.floor(p.sec/60)}</td><td>${p.turns}</td>${WORLDS.flatMap(x=>x.missions).map(m=>`<td>${p.done[m.id]?'★'.repeat(p.done[m.id]):''}</td>`).join('')}</tr>`).join('')}</table>`);w.document.close();w.print()}}
@@ -198,6 +201,7 @@ function route(){document.body.classList.remove('gate');for(const m of document.
  else if(h.startsWith('call/')&&BUD[h.slice(5)]){nav('talk');startCall(h.slice(5))}
  else if(h=='gym'){nav('talk');startGym()}
  else if(h=='fluency'){nav('talk');startFluency()}
+ else if(h=='classroom'){nav('talk');startClassroom()}
  else if(h=='balloon'){nav('talk');startBalloon()}
  else if(h=='wyr'){nav('talk');startWyr()}
  else if(h=='guess'){nav('talk');startGuess()}

@@ -1,0 +1,13 @@
+# A/B sample set: same 12 lines for Kokoro vs VoxCPM2 vs MOSS-TTS-Nano. Format: who<TAB>text
+arthur	Hello! I am Arthur. Let's practise English together!
+arthur	Last weekend I went to the beach with my cousins.
+emma	Hi! How do you feel today? I am a bit tired, but happy!
+emma	My favourite subject is science because we do experiments.
+ben	Can I have a sandwich and some water, please?
+ben	The most delicious thing I have ever eaten is my granny's paella.
+lily	Look! The elephant is bigger than the horse.
+lily	I have never been to London, but I would love to go.
+arthur	Excuse me, where is the museum?
+emma	Would you rather fly like a bird or swim like a dolphin? Why?
+ben	I think reading is more interesting than gaming.
+lily	This summer I am going to visit my cousins in Scotland.
