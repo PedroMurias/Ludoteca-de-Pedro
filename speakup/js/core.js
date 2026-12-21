@@ -109,7 +109,7 @@ function clipsFor(text,who){const set=VSET[who];if(!set)return null;const out=[]
 const CLIPC=new Map();
 function getClip(u){if(!CLIPC.has(u))CLIPC.set(u,fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{CLIPC.delete(u);throw e}));return CLIPC.get(u)}
 function preloadLines(list,who){for(const t of list||[]){const c=clipsFor(t,who);if(c)c.forEach(u=>{if(typeof u==='string')getClip(u).catch(()=>{})})}}
-let AUD=null,ACTX=null,ANA=null,ABUF=null,vToken=0,vDone=null,vSrc=null,vPlaying=false;
+let AUD=null,ACTX=null,ANA=null,ABUF=null,vToken=0,vDone=null,vSrc=null,vPlaying=false,vWait=null;
 const BUFC=new Map();
 function getBuf(u){if(!BUFC.has(u))BUFC.set(u,fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,ko)=>{const p=ACTX.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko)})).catch(e=>{BUFC.delete(u);throw e}));return BUFC.get(u)}
 let AGEST=false;
@@ -127,16 +127,26 @@ function unlockAudio(){if(AGEST)return;AGEST=true;if(AUD&&!AUD.paused)return;AUD
 for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{capture:true,once:false,passive:true});
 /* mouth opening 0..1 from the real sound, used by lips() */
 window.lipLevel=()=>{if(!ANA||(!vPlaying&&(!AUD||AUD.paused)))return null;ANA.getByteTimeDomainData(ABUF);let s=0;for(const v of ABUF){const d=(v-128)/128;s+=d*d}return Math.min(1,Math.sqrt(s/ABUF.length)*4.5)};
-function voiceStop(){vToken++;if(vSrc){try{vSrc.stop()}catch(e){}vSrc=null;vPlaying=false}if(AUD){try{AUD.pause()}catch(e){}}if(synth)synth.cancel();if(vDone){const f=vDone;vDone=null;f()}}
+/* Stop ALL voice now: bump the generation token (queued clips/TTS segments of the old
+   screen check it and die), stop the buffer source, pause the clip element, cancel the
+   synth queue, resolve the clip-wait promise AT ONCE (pause() never fires onended, so
+   without vWait the old loop slept until its watchdog and the "speaking" lock outlived
+   the screen), and settle the pending speak() promise so blocked Send/mic unlock. */
+function voiceStop(){vToken++;if(vWait){const w=vWait;vWait=null;w()}if(vSrc){try{vSrc.stop()}catch(e){}vSrc=null;vPlaying=false}if(AUD){try{AUD.pause()}catch(e){}}if(synth)synth.cancel();if(vDone){const f=vDone;vDone=null;f()}if(typeof lips=='function')lips(null,false);if(micState=='speaking')try{setMic('ready')}catch(e){micState='ready'}}
+/* How a line is written is not always how it should be READ: "A / B" is two alternatives
+   (say "or"), a lone "/" is a pause (never the word "slash"), and ALL-CAPS "GO!" is read
+   by several synths as "GOAT!" — title-case reads as the word "go". Recorded clips are
+   unaffected: clipsFor() hashes VNORM(text), which already strips "/". */
+const ttsText=s=>String(s).replace(/[“”"]/g,'').replace(/…/g,'...').replace(/\bGO!/g,'Go!').replace(/\bGO\b/g,'Go').replace(/([A-Za-z]+[.!?]?)\s*\/\s*([A-Za-z]+)/g,'$1 or $2').replace(/\s*\/\s*/g,', ');
 function playClips(urls,who){const tok=++vToken;let a=audioEl();
- return new Promise(res=>{let ended=false;const fin=()=>{if(ended)return;ended=true;vDone=null;if(typeof lips=='function')lips(who,false);res()};vDone=fin;
+ return new Promise(res=>{let ended=false;const fin=()=>{if(ended)return;ended=true;if(vDone===fin)vDone=null;if(typeof lips=='function')lips(who,false);res()};vDone=fin;
   setMic('speaking');if(typeof lips=='function')lips(who,true);
   (async()=>{
    /* if the sound engine is still locked (some iPhones), play without it rather than in silence; the mouth then moves on its own */
    if(ACTX&&ACTX.state!=='running'){await Promise.race([ACTX.resume().catch(()=>{}),new Promise(r=>setTimeout(r,250))]);
     if(ACTX.state!=='running'){try{a.pause()}catch(e){}AUD=new Audio();try{AUD.preservesPitch=true;AUD.webkitPreservesPitch=true}catch(e){}ANA=null;ACTX=null;a=AUD}}
    for(const u of urls){if(tok!==vToken)return fin();
-    if(typeof u==='object'){if(synth)await new Promise(r=>{try{const x=new SpeechSynthesisUtterance(u.tts);x.lang='en-GB';x.rate=(slow||DB.settings.slow)?.72:.92;x.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)x.voice=voice;x.onend=x.onerror=r;setTimeout(r,3000+u.tts.length*90);synth.speak(x)}catch(e){r()}});continue}
+    if(typeof u==='object'){if(synth)await new Promise(r=>{let done=false;const fin2=()=>{if(done)return;done=true;if(vWait===fin2)vWait=null;r()};vWait=fin2;try{const x=new SpeechSynthesisUtterance(ttsText(u.tts));x.lang='en-GB';x.rate=(slow||DB.settings.slow)?.72:.92;x.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)x.voice=voice;x.onend=x.onerror=fin2;setTimeout(fin2,3000+u.tts.length*90);synth.speak(x)}catch(e){fin2()}});continue}
     /* iPhone/iPad: play through the (unlocked) sound engine; a new <audio> outside a tap would stay silent there */
     if(IOS&&ACTX&&ACTX.state==='running'){let buf=null;try{buf=await getBuf(u)}catch(e){}if(tok!==vToken)return fin();
      if(buf){await new Promise(r=>{const sn=ACTX.createBufferSource();sn.buffer=buf;const rate=(slow||DB.settings.slow)?.85:1;sn.playbackRate.value=rate;sn.connect(ANA||ACTX.destination);
@@ -144,7 +154,7 @@ function playClips(urls,who){const tok=++vToken;let a=audioEl();
       if(tok!==vToken)return fin();await new Promise(r=>setTimeout(r,140));continue}}
     let src;try{src=await getClip(u)}catch(e){continue}if(tok!==vToken)return fin();
     a.src=src;a.playbackRate=(slow||DB.settings.slow)?.78:1;
-    await new Promise(r=>{let t=setTimeout(r,15000);a.onended=a.onerror=()=>{clearTimeout(t);r()};a.onloadedmetadata=()=>{clearTimeout(t);t=setTimeout(r,(a.duration||8)*1000/(a.playbackRate||1)+1500)};a.play().catch(()=>{clearTimeout(t);r()})});
+    await new Promise(r=>{let t;const fin2=()=>{clearTimeout(t);if(vWait===fin2)vWait=null;r()};t=setTimeout(fin2,15000);vWait=fin2;a.onended=a.onerror=fin2;a.onloadedmetadata=()=>{clearTimeout(t);t=setTimeout(fin2,(a.duration||8)*1000/(a.playbackRate||1)+1500)};a.play().catch(fin2)});
     if(tok!==vToken)return fin();await new Promise(r=>setTimeout(r,140))}
    fin()})()})}
 function speak(text,who){who=BUD[who]?who:'arthur';voiceStop();
@@ -155,8 +165,8 @@ function speak(text,who){who=BUD[who]?who:'arthur';voiceStop();
    const ack=clipsFor(pick(['Okay!','I see.','Oh!','Ah, okay.','Oh, I see.']),who);if(ack)clips=ack.concat(clips)}}
  if(clips)return playClips(clips,who).then(()=>{if(micState=='speaking')setMic('ready')});
  return new Promise(res=>{if(!synth){res();return}
- try{synth.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[“”"]/g,'').replace(/…/g,'...'));u.lang='en-GB';u.rate=(slow||DB.settings.slow)?.72:.92;u.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)u.voice=voice;
- let done=false;const fin=()=>{if(!done){done=true;vDone=null;if(typeof lips=='function')lips(who,false);res()}};vDone=fin;u.onend=fin;u.onerror=fin;u.onstart=()=>{if(typeof lips=='function')lips(who,true)};setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
+ try{synth.cancel();const u=new SpeechSynthesisUtterance(ttsText(text));u.lang='en-GB';u.rate=(slow||DB.settings.slow)?.72:.92;u.pitch=(BUD[who]||BUD.arthur).pitch;if(voice)u.voice=voice;
+ let done=false;const fin=()=>{if(!done){done=true;if(vDone===fin)vDone=null;if(typeof lips=='function')lips(who,false);res()}};vDone=fin;u.onend=fin;u.onerror=fin;u.onstart=()=>{if(typeof lips=='function')lips(who,true)};setTimeout(fin,4000+text.length*95);setMic('speaking');synth.speak(u)}catch(e){res()}}).then(()=>{if(micState=='speaking')setMic('ready')})}
 
 /* ---------- Voice: listening ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dict=null,rec=null,srBroken=false,dictBuf='',listenStart=0,silenceT=null;
@@ -164,25 +174,91 @@ if(window.claude&&window.claude.use){window.claude.use('dictation').then(d=>{if(
  d.onPartial(({text})=>interim(dictBuf+' '+text));d.onFinal(({text})=>{dictBuf+=' '+text;interim(dictBuf)});
  d.onState(({state})=>{if(state=='idle'&&micState=='listening')heard([dictBuf.trim()])});updMicHint()}).catch(()=>{})}
 function canMic(){return !!dict||(!!SR&&!srBroken)}
+/* The microphone exists but could not be used (blocked, missing, offline, or we never hear the child):
+   only then may "say it" steps be answered by typing instead of by voice. (Restored: engine.js calls
+   voiceReady() in userSaid()/chips()/runStep(); when this was lost in the iPhone-audio merge, EVERY
+   typed answer died with a ReferenceError — see the PR body.) */
+let micFailed=false;
+const voiceReady=()=>canMic()&&!micFailed;
+
+/* ---------- Shadowing: hear your own voice next to the model ----------
+   While the child speaks we also record locally with MediaRecorder, purely so they can
+   play their own voice back and compare it with the model. Privacy: that recording lives
+   only in memory (an object URL), is never uploaded and never stored in
+   localStorage/IndexedDB, and is released when the child moves on. (The browser's own
+   speech recognition is a separate service and may process audio outside the device;
+   this comparison recording does not.) If MediaRecorder/getUserMedia is unavailable or
+   denied, nothing changes: recognition and typing keep working exactly as before.
+   (Restored together with voiceReady(): userSaid() calls clearShadow() for every typed
+   answer, and its absence was the immediate crash that silently ate typed answers.) */
+let shRec=null,shStream=null,shChunks=[],shUrl=null,shBar=null,shAudio=null;
+const shadowOK=()=>!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+function clearShadow(){if(shAudio){try{shAudio.pause()}catch(e){}shAudio=null}
+ if(shUrl){try{URL.revokeObjectURL(shUrl)}catch(e){}shUrl=null}
+ if(shBar){shBar.remove();shBar=null}}
+function shadowStart(){clearShadow();if(!shadowOK())return;
+ try{navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
+  if(micState!='listening'){st.getTracks().forEach(t=>t.stop());return}
+  shStream=st;shChunks=[];
+  try{shRec=new MediaRecorder(st)}catch(e){shRec=null;shStream=null;st.getTracks().forEach(t=>t.stop());return}
+  shRec.ondataavailable=e=>{if(e.data&&e.data.size)shChunks.push(e.data)};
+  try{shRec.start()}catch(e){shRec=null;shStream=null;st.getTracks().forEach(t=>t.stop())}
+ }).catch(()=>{shRec=null;shStream=null})}catch(e){}}
+function shadowStop(){return new Promise(res=>{
+ if(!shRec||shRec.state=='inactive'){if(shStream){shStream.getTracks().forEach(t=>t.stop());shStream=null}shRec=null;return res()}
+ const rec=shRec,mime=rec.mimeType||'audio/webm';let fin=false;
+ const finish=()=>{if(fin)return;fin=true;
+  try{if(shChunks.length){const blob=new Blob(shChunks,{type:mime});if(blob.size>0)shUrl=URL.createObjectURL(blob)}}catch(e){}
+  shChunks=[];if(shStream){shStream.getTracks().forEach(t=>t.stop());shStream=null}if(shRec===rec)shRec=null;res()};
+ rec.onstop=finish;try{rec.stop()}catch(e){finish()}setTimeout(finish,900)})}
+function shadowDiscard(){shadowStop().then(clearShadow)}
+addEventListener('hashchange',shadowDiscard);
+function shadowPlayMine(){return new Promise(res=>{if(!shUrl)return res();voiceStop();
+ try{shAudio=new Audio(shUrl);let done=false;const fin=()=>{if(!done){done=true;res()}};
+  shAudio.onended=shAudio.onerror=fin;shAudio.play().catch(fin);setTimeout(fin,20000)}catch(e){res()}})}
+/* Shows Model / My voice / Both / Next after a spoken attempt. Returns true when the bar
+   is shown (advancing is then deferred to the Next button); false when there is no
+   recording, so the caller advances exactly as before. Listening to yourself is practice
+   only: it earns no extra stars. */
+function shadowOffer(model,who,host,onNext){if(!host){clearShadow();return false}if(!shUrl)return false;clearShadowBarOnly();
+ const bar=document.createElement('div');bar.className='shadowbar';bar.setAttribute('role','group');
+ bar.setAttribute('aria-label','Listen and compare your voice with the model');
+ const title=document.createElement('b');title.textContent='🎧 Listen and compare!';bar.appendChild(title);
+ const row=document.createElement('div');row.className='shadowrow';bar.appendChild(row);
+ const mk=(label,aria,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='shadowbtn '+(cls||'');
+  b.textContent=label;b.setAttribute('aria-label',aria);b.onclick=fn;row.appendChild(b);return b};
+ const busy=on=>{for(const b of row.children)b.disabled=on};
+ mk('🔊 Model','Listen to the model sentence',async()=>{busy(true);if(shAudio)try{shAudio.pause()}catch(e){}await speak(model,who);busy(false)});
+ mk('🎙️ My voice','Listen to your own voice',async()=>{busy(true);await shadowPlayMine();busy(false)});
+ mk('▶ Both','Listen to the model, then your voice',async()=>{busy(true);await speak(model,who);await shadowPlayMine();busy(false)});
+ const next=mk('Next ▶','Next exercise',()=>{clearShadow();onNext()},'shadownext');
+ const note=document.createElement('small');note.className='shadownote';
+ note.textContent='Your recording stays on this device, just for comparing. It is not saved or sent anywhere.';
+ bar.appendChild(note);host.appendChild(bar);shBar=bar;
+ const log=document.getElementById('log');if(log)log.scrollTop=log.scrollHeight;
+ try{next.focus()}catch(e){}
+ return true}
+function clearShadowBarOnly(){if(shBar){shBar.remove();shBar=null}}
 function startListen(){if(micState=='speaking'){voiceStop();setMic('ready')}
  if(micState=='listening'){stopListen();return}
  if(micState!='ready')return;
- if(dict){dictBuf='';setMic('listening');listenStart=Date.now();dict.start().catch(e=>{setMic('ready');if(e&&/not_granted/.test(e.message||e))dict=null;noMic()});return}
+ if(dict){dictBuf='';setMic('listening');listenStart=Date.now();shadowStart();dict.start().catch(e=>{setMic('ready');if(e&&/not_granted/.test(e.message||e))dict=null;noMic()});return}
  if(!SR||srBroken){noMic();return}
  if(!navigator.onLine){toast('No internet: type your answer instead.');noMic(true);return}
  try{rec=new SR();rec.lang='en-GB';rec.interimResults=true;rec.maxAlternatives=4;rec.continuous=false;let alts=[],last='',err='';
   rec.onresult=e=>{clearTimeout(silenceT);for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)alts=[...r].map(a=>a.transcript);else{last=r[0].transcript;interim(last)}}};
   rec.onerror=e=>{err=e.error;if(err=='not-allowed'||err=='service-not-allowed'){srBroken=true;micHelp('perm')}else if(err=='audio-capture')micHelp('nomic');else if(err=='network')micHelp('net')};
   rec.onend=()=>{clearTimeout(silenceT);if(micState=='listening'){if(!alts.length&&last)alts=[last];heard(alts)}};
-  rec.start();listenStart=Date.now();setMic('listening');
+  rec.start();listenStart=Date.now();setMic('listening');shadowStart();
   silenceT=setTimeout(()=>{if(micState=='listening'){try{rec.stop()}catch(e){}}},8000)}catch(e){srBroken=true;noMic()}}
-function micHelp(kind){document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
+function micHelp(kind){micFailed=true;document.body.classList.remove('hasmic');const msg={perm:'The microphone is blocked. Tap the 🔒 next to the web address and allow the microphone. / El micròfon està bloquejat: toca el cadenat de la barra d\'adreces i permet el micròfon.',nomic:'No microphone found. / No es troba cap micròfon.',net:'Voice needs internet. Type your answer for now. / La veu necessita internet.'}[kind];toast(msg)}
 function stopListen(){if(dict&&micState=='listening'){dict.stop().catch(()=>{})}else if(rec){try{rec.stop()}catch(e){}}}
-function heard(alts){(()=>{const d=Math.min(30,Math.round((Date.now()-listenStart)/1000));S.sec+=d;S.secd=S.secd||{};S.secd[today()]=(S.secd[today()]||0)+d})();const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
- if(!a.length){setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2)document.body.classList.remove('hasmic');botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
+function heard(alts){shadowStop().then(()=>heard2(alts))}
+function heard2(alts){(()=>{const d=Math.min(30,Math.round((Date.now()-listenStart)/1000));S.sec+=d;S.secd=S.secd||{};S.secd[today()]=(S.secd[today()]||0)+d})();const a=alts.map(x=>(x||'').trim()).filter(Boolean);clearInterim();
+ if(!a.length){clearShadow();setMic('ready');window._miss=(window._miss||0)+1;if(window._miss>=2){micFailed=true;document.body.classList.remove('hasmic')}botSay(window._miss>=2?"I can't hear you. Speak a bit louder, closer to the microphone, or type your answer below.":"Sorry, I didn't hear you. Tap the microphone and try again!");return}
  window._miss=0;
  setMic('processing');const w=document.getElementById('whoAv');if(w&&T)w.innerHTML=full(T.bud,'think');setTimeout(()=>userSaid(a,'voice'),500)}
-function noMic(quiet){document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
+function noMic(quiet){micFailed=true;document.body.classList.remove('hasmic');setMic('ready');const t=document.getElementById('typeIn');if(t){t.focus();t.placeholder='Type your answer here'}if(!quiet)toast("The microphone isn't available here, so type your answer instead.")}
 
 /* ---------- Small UI helpers ---------- */
 function toast(t){const d=document.createElement('div');d.className='card toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}

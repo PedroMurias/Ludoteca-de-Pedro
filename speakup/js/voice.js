@@ -153,7 +153,7 @@
     opts = opts || {};
     var who = resolveChar(opts.character || opts.who);
     var type = typeOf(text, opts.type);
-    var clean = String(text).replace(/[“”"]/g, '').replace(/…/g, '...');
+    var clean = (typeof ttsText === 'function') ? ttsText(text) : String(text).replace(/[“”"]/g, '').replace(/…/g, '...');
     var u = new SpeechSynthesisUtterance(clean);
     var v = forCharacter(who);
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
