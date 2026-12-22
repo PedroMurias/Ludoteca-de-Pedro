@@ -84,7 +84,10 @@ const ARROW=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=
 const RAYS=`<svg class="rays" viewBox="0 0 220 220" aria-hidden="true"><g stroke="#ffc21a" stroke-width="7" stroke-linecap="round"><path d="M22 70l-16-8"/><path d="M14 110H-2"/><path d="M22 150l-16 8"/><path d="M198 70l16-8"/><path d="M206 110h16"/><path d="M198 150l16 8"/></g></svg>`;
 const USR=`<span class="usr"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg></span>`;
 const LOCKI=`<svg width="34" height="34" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="#ffc21a" stroke="#13254a" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#13254a" stroke-width="2.2"/></svg>`;
-const starsRow=n=>Array.from({length:3},(_,i)=>`<img src="img/ic_star.webp" alt="" class="${i<n?'':'off'}">`).join('');
+/* Honest stars everywhere (win screen, map, profile, gym): earned stars are the gold
+   image; a star that was NOT earned is an empty outline (☆), never a gold image —
+   a faded gold star still reads as "gold" to a child. */
+const starsRow=n=>Array.from({length:3},(_,i)=>i<n?`<img src="img/ic_star.webp" alt="">`:`<span class="starempty" aria-hidden="true">☆</span>`).join('');
 
 /* ---------- Voice: speaking ---------- */
 const synth=window.speechSynthesis;let slow=false,voice=null;

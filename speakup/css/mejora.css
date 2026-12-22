@@ -52,3 +52,22 @@ button,a{touch-action:manipulation}
 /* Skip/Next safety net when there is no usable microphone */
 .skipbtn{display:inline-block;margin:6px auto;padding:12px 22px;font-size:19px;font-weight:900;border:none;border-radius:999px;background:#ff9f1a;color:#13254a;cursor:pointer;box-shadow:0 3px 0 #d97e06}
 .skipbtn:active{transform:translateY(2px);box-shadow:none}
+
+/* ===== Fixes 2026-12-22: Mode Aula, estrelles honestes i Listen-and-tap ===== */
+/* Classroom player state: the button that is speaking is lit, the phrase pulses */
+.class-actions .btn.playing{background:#ff9f1a;color:#13254a;box-shadow:0 0 0 4px #ffd88a,0 4px 0 #d97e06}
+@keyframes classpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+.class-phrase.speaking{animation:classpulse 1s ease-in-out infinite;color:#2b6ff2}
+@media (prefers-reduced-motion:reduce){.class-phrase.speaking{animation:none}}
+/* Honest stars: an unearned star is an EMPTY outline, sized like the gold image */
+.starempty{color:#aebdd6;text-align:center;line-height:1;display:inline-block;font-style:normal}
+.dstars .starempty{font-size:34px;width:36px}
+.gstars .starempty{font-size:28px;width:30px}
+.bigstars .starempty{font-size:clamp(66px,8.5vw,104px);width:clamp(70px,9vw,110px)}
+.bigstars .starempty:nth-child(2){font-size:clamp(80px,10.5vw,124px);width:clamp(84px,11vw,130px)}
+.winstars{font-family:"Baloo 2",Nunito,sans-serif;font-weight:800;font-size:22px;color:#13254a;margin:2px 0 0;text-align:center}
+/* Listen and tap: visible feedback line for every tap + the helped card pulses */
+.tapfb{min-height:30px;margin-top:10px;text-align:center;font-weight:900;font-size:clamp(18px,2.4vw,22px);color:#13254a}
+@keyframes hintpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,194,26,.0)}50%{box-shadow:0 0 0 6px rgba(255,194,26,.65)}}
+.vc.hint{border-color:var(--yellow);animation:hintpulse 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.vc.hint{animation:none;outline:4px solid var(--yellow)}}
