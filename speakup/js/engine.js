@@ -179,7 +179,7 @@ function gameRound(){const g=T.game;if(!g)return;
  if(g.round>=g.rounds){board([]);chips([]);const miss=g.rounds-g.good;T.help+=Math.max(0,miss-1)*COST.game;
   botSay(`${pick(PRAISE)} You got ${g.good} out of ${g.rounds}!`).then(nextStep);return}
  g.tries=0;
- if(g.type=='tap'){const pool=shuffle(g.set);g.target=pool[0];const opts=shuffle(pool.slice(0,Math.min(4,pool.length)));board(opts,{nolabel:true,title:`Round ${g.round+1} of ${g.rounds}: listen and tap`,onTap:tapCard});botSay(pick([`Where is the ${vlabel(g.target)}?`,`Find the ${vlabel(g.target)}!`,`Tap the ${vlabel(g.target)}.`]),T.bud,{hide:1})}
+ if(g.type=='tap'){if(!g.set.length){nextStep();return}const d=tapDeal(g.set);g.target=d.target;board(d.cards,{nolabel:true,title:`Round ${g.round+1} of ${g.rounds}: listen and tap`,onTap:tapCard});const b=document.getElementById('board');if(b){const fb=document.createElement('div');fb.className='tapfb';fb.id='tapFb';fb.setAttribute('aria-live','polite');b.appendChild(fb)}botSay(pick([`Where is the ${vlabel(g.target)}?`,`Find the ${vlabel(g.target)}!`,`Tap the ${vlabel(g.target)}.`]),T.bud,{hide:1})}
  else if(g.type=='say'){const pool=shuffle(g.set);g.target=pool[0];board([g.target],{nolabel:true,big:true,title:`Round ${g.round+1} of ${g.rounds}: say what you see`,onTap:()=>speak('What is it?',T.bud)});botSay(pick(["What's this?","What can you see?","What is it?"]))}
  else if(g.type=='qa'){const it=g.items[g.round];g.cur=it;const prompt=fill(g.st.ask||'{p}',it[0]).replace(it[0].toLowerCase(),it[0]);
   const b=document.getElementById('board');b.hidden=false;b.innerHTML=`<div class="bt">Round ${g.round+1} of ${g.rounds}</div><div class="qa">${esc(g.st.full?it[0]:it[0])}</div>`;
@@ -189,9 +189,24 @@ function gameRound(){const g=T.game;if(!g)return;
 function quizPick(i,el){const g=T.game;if(!g||micState=='speaking')return;enableShowText();const it=g.cur,real=g.ord[i];
  if(real==it[3]){el.classList.add('ok');g.good+=g.tries?0:1;g.round++;burst();speak(pick(['Yes!','Correct!','Right!']),T.bud).then(gameRound)}
  else{el.classList.add('no');g.tries++;if(g.tries>=2){g.round++;botSay(`It's “${it[2][it[3]]}”. ${it[0]}`).then(gameRound)}else speak('Try again!',T.bud).then(()=>speak(it[0],T.bud))}}
-function tapCard(w,el){const g=T.game;if(!g||g.type!='tap'||micState=='speaking')return;enableShowText();
+/* Deal one "listen and tap" round: the cards are chosen FIRST and the target is
+   picked FROM the dealt cards, so the word the child is asked for is always on
+   the board — by construction, not by luck of two separate draws. */
+function tapDeal(set){const cards=shuffle(set).slice(0,Math.min(4,set.length));const target=cards[Math.floor(Math.random()*cards.length)];return{target,cards}}
+function tapFb(msg){const f=document.getElementById('tapFb');if(f)f.textContent=msg}
+function tapCard(w,el){const g=T.game;if(!g||g.type!='tap')return;
+ /* Never swallow a tap in silence (the old soft-lock): if the character is still
+    talking, a tap cuts the voice — like Send does — and is judged at once. */
+ if(micState=='speaking')voiceStop();
+ enableShowText();
  if(w==g.target){el.classList.add('ok');g.good+=g.tries?0:1;g.round++;burst();speak(`Yes! ${vlabel(w)}!`,T.bud).then(gameRound)}
- else{el.classList.add('no');setTimeout(()=>el.classList.remove('no'),500);g.tries++;speak(`That's ${aOrAn(vlabel(w))}. Try again: ${vlabel(g.target)}.`,T.bud)}}
+ else{el.classList.add('no');setTimeout(()=>el.classList.remove('no'),900);g.tries++;
+  if(g.tries>=2){/* Progressive help: after 2 misses the round can never stay blocked —
+     the target word is SAID and SHOWN, and its card pulses until the child taps it. */
+   tapFb(`That's ${vlabel(w)}. Listen again: where is the ${vlabel(g.target)}?`);
+   const c=document.querySelector(`#board .vc[data-w="${CSS.escape(g.target)}"]`);if(c)c.classList.add('hint');
+   const rd=g.round,tg=g.target; speak(`That's ${aOrAn(vlabel(w))}. Listen again!`,T.bud).then(()=>{if(T&&T.game&&T.game.type=='tap'&&T.game.round===rd&&T.game.target===tg)speak(`Where is the ${vlabel(tg)}?`,T.bud)})}
+  else{tapFb(`That's ${vlabel(w)} — listen again!`);speak(`That's ${aOrAn(vlabel(w))}. Try again: ${vlabel(g.target)}.`,T.bud)}}}
 const aOrAn=w=>/^[A-Z]/.test(w)?w:(SLOT.hobbies||[]).includes(w)||/s$/.test(w)?w:(/^[aeiou]/.test(w)?'an ':'a ')+w;
 function gameSaid(ns,how){const g=T.game;
  if(g.type=='repeat'){const tw=norm(g.line).trim().split(' ');let best=0;for(const t of ns){const s=t.trim().split(' ');const hit=tw.filter(w=>s.includes(w)||s.some(k=>k.length>=4&&lev(k,w)<=1)).length;best=Math.max(best,hit/tw.length)}
@@ -230,7 +245,11 @@ function finishMission(){const m=T.mission,n=missionStars(),share=voiceShare(),p
  S.done[m.id]=Math.max(prev,n);S.prog=null;addWords(m.learn.concat(T.learned));
  for(const w of T.said)S.weak[w]=0;
  const xp=prev?(n>prev?(n-prev)*10+10:15):20+10*n;
- const nb=reward(Math.max(0,n-prev)*10+(prev?0:10),xp);
+ /* Honest stars: the profile counter grows by EXACTLY the mission stars the win screen
+    and the map show (n, minus any already earned on a replay). The old formula credited
+    n*10+10 "stars" for a first completion, so a 1-star mission silently added 20 to the
+    counter the child sees in the header/profile — three different numbers called "stars". */
+ const nb=reward(Math.max(0,n-prev),xp);
  const said=[...new Set(T.said)],stk=T.stk||[];T=null;document.body.classList.remove('playing');renderWin(m,n,xp,said,nb,stk,share)}
 
 /* ---------- Free chat ---------- */

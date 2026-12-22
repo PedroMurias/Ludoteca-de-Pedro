@@ -70,7 +70,7 @@ function renderDetail(m,w){const ms=w.missions,mi=ms.indexOf(m),open=unlocked(mi
 function renderWin(m,n,xp,said,nb,stk=[],share=1){const f=findMission(m.id),ms=f.w.missions,i=ms.indexOf(m),nxt=ms[i+1];const L=levelOf(S.xp);
  app.innerHTML=`<section class="frame win"><svg class="conf" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:46},(_,i)=>`<rect x="${(i*53)%400}" y="${(i*37)%200}" width="5" height="11" rx="2.5" fill="${['#ff6b5b','#2b6ff2','#2fc38b','#ffc21a','#8b6cf0'][i%5]}" transform="rotate(${i*29} ${(i*53)%400} ${(i*37)%200})" opacity=".75"/>`).join('')}</svg>
  <div class="hero2">${full(m.bud,'win')}</div>
- <div class="col"><div class="bigstars">${starsRow(n)}</div>
+ <div class="col"><div class="bigstars">${starsRow(n)}</div><p class="winstars">${n} / 3 stars</p>
  <h1>AMAZING JOB, ${esc((S.name||'friend').toUpperCase())}!</h1><p class="sub">You completed “${esc(m.title)}”! +${xp} XP · Level ${L.lv}${nxt?` · Next stop unlocked: ${esc(nxt.place||nxt.title)}`:' · You finished the whole world!'}</p>
  ${n<3?`<p class="note" style="margin:0">${share<.5?'✏️ Writing practice is great, but SpeakUp! stars are for speaking: use the microphone to win 2 or 3 stars! 🎙️':share<1?'🎙️ Say every answer out loud to win the 3rd star!':n==2?'Tip: use less help and do the final challenge on your own to get 3 stars!':'Play again to win more stars!'}</p>`:''}
  ${stk.length?`<div class="card newx"><h3>New stickers for your album! (${albumCount()} / ${ALLW.length})</h3><div class="cards small">${stk.map(w=>vcard(w)).join('')}</div><a class="seeall" href="#album">Open my album →</a></div>`:said.length?`<div class="card newx"><h3>Words you said:</h3><div class="cards small">${said.map(w=>vcard(w)).join('')}</div></div>`:''}
@@ -130,7 +130,10 @@ function firstHello(){app.innerHTML=`<section class="frame page welcome"><div cl
  <form class="type" id="typeF"><input id="typeIn" autocomplete="off" placeholder="Or type: Hello" aria-label="Type"><button class="btn b">Send</button></form>
  <p class="note" id="hint1"></p></div></section>`;
  T={mission:null,bud:'arthur',first:1,last:'',spoke:0,turns:0};
- const ok=how=>{T=null;S.turns++;if(how=='voice')S.vturns=(S.vturns||0)+1;S.words.push('Hello!');reward(5,10);modal(`${full('arthur','win')}<h2>Fantastic, ${esc(S.name)}!</h2><p style="margin:0;font-weight:800">${how=='voice'?'You said your first words! 🎙️':'Good writing! ✏️ Next time, try saying it out loud.'} Let's open the map!</p><a class="btn" href="#map">Go to the map ${ARROW}</a>`,(m,close)=>{m.querySelector('a').onclick=close})};
+ /* Honest stars: the first "Hello!" earns XP, not silent stars — the old reward(5,10)
+    put "5 stars" on a brand-new profile with 0 missions done. Stars only ever come
+    from missions/games whose own end screens show those same stars. */
+ const ok=how=>{T=null;S.turns++;if(how=='voice')S.vturns=(S.vturns||0)+1;S.words.push('Hello!');reward(0,10);modal(`${full('arthur','win')}<h2>Fantastic, ${esc(S.name)}!</h2><p style="margin:0;font-weight:800">${how=='voice'?'You said your first words! 🎙️':'Good writing! ✏️ Next time, try saying it out loud.'} Let's open the map!</p><a class="btn" href="#map">Go to the map ${ARROW}</a>`,(m,close)=>{m.querySelector('a').onclick=close})};
  window.firstSaid=(alts,how)=>{if(alts.map(norm).some(t=>/\b(hello|hi|hey|helo|ello)\b/.test(t)))ok(how);else{document.getElementById('hint1').textContent='Try again: Hello!';speak('Try again! Say: Hello!','arthur')}};
  document.getElementById('mic').onclick=startListen;
  document.getElementById('typeF').onsubmit=e=>{e.preventDefault();const v=document.getElementById('typeIn').value.trim();if(v)firstSaid([v],'type')};
